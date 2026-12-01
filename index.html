@@ -1024,6 +1024,10 @@
   /* v1.41.3: Verde confianza: el fondo de la sección o cuenta abierta también en verde */
   html[data-inicio="verde"] body #app .aj-grupo[open]>summary, html[data-inicio="verde"] body #app .cuenta-det[open]>summary{background:rgba(0,121,106,.10);}
   html[data-inicio="verde"][data-theme="dark"] body #app .aj-grupo[open]>summary, html[data-inicio="verde"][data-theme="dark"] body #app .cuenta-det[open]>summary{background:rgba(128,203,196,.10);}
+  /* v1.41.6: resumen del préstamo fijo bajo el encabezado (Detalle y Pagos del préstamo), con el mismo ancho */
+  .resumen-fijo{position:sticky;top:calc(var(--header-h,78px) - 1px);z-index:390;background:var(--cream);margin:-16px -12px 12px;padding:12px 12px 8px;box-shadow:0 5px 8px -7px rgba(0,0,0,.28);}
+  [data-theme="dark"] .resumen-fijo{background:#12161F;}
+  @media print{.resumen-fijo{position:static;box-shadow:none;}}
 </style>
 </head>
 <body>
@@ -1250,7 +1254,8 @@ let state = {
   reciboSel: (_navPrevia && _navPrevia.reciboSel) || null,
   _ajGrupo: (_navPrevia && _navPrevia.ajGrupo) || null,
   q: "",
-  qPrestamos: ""
+  qPrestamos: "",
+  qPagos: ""
 };
 // ===== Clave de acceso: se guarda transformada (no se puede leer tal cual) =====
 // SHA-256 propio y sin esperas, para que funcione también sin internet y con el archivo abierto desde el celular.
@@ -5053,7 +5058,7 @@ function volverLista(){ state.vista="lista"; render(); }
 // Ir a una sección desde el inicio (igual que tocar la pestaña de abajo).
 // Al cambiar de pestaña las secciones desplegables vuelven a cerrarse (al regresar desde un detalle o recibo sí se conservan).
 function cerrarDesplegables(){ window._abiertos = {}; state._reciboDetOpen = false; state._chipsOpen = {}; }
-function irA(tab){ cerrarDesplegables(); state._origenInicio = false; state._detalleDesde = null; state.tab = tab; state.vista = "lista"; state.q = ""; state.qPrestamos = ""; render(); }
+function irA(tab){ cerrarDesplegables(); state._origenInicio = false; state._detalleDesde = null; state.tab = tab; state.vista = "lista"; state.q = ""; state.qPrestamos = ""; state.qPagos = ""; render(); }
 function verCartera(){ state._origenInicio = (state.tab==="inicio"); state._detalleDesde = null; state.tab="prestamos"; state.vista="cartera"; render(); }
 
 const PLANTILLA_RECORDATORIO_DEFECTO = "Hola {nombre}, su préstamo {codigo} tiene {cuotas} vencida(s) desde el {fecha} ({dias} de atraso), por un total de {monto}{detalleProxima}. Le agradecemos ponerse al día lo antes posible. Cualquier duda, con gusto le atendemos. ¡Gracias!";
@@ -6107,7 +6112,7 @@ function viewDetallePrestamo(){
   }
 
   return `
-    <div class="card" style="background:${NAVY};margin-bottom:16px;">
+    <div class="resumen-fijo"><div class="card" style="background:${NAVY};margin:0;">
       <p style="color:#F3F0E8;font-size:18px;font-weight:600;line-height:1.25;margin:0;">${p.codigo} · ${cli?cli.nombre:"—"}</p>
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:10px;">
         <div>
@@ -6118,7 +6123,7 @@ function viewDetallePrestamo(){
           ${badge(atraso>0?"Vencido":r.estado)}<span class="dp-met" style="color:#F3F0E8;font-size:12px;">${p.metodo}</span>
         </div>
       </div>
-    </div>
+    </div></div>
     <div class="grid2">
       <div class="card" style="border:1px solid #e5e1d8;"><p class="lbl">Capital</p><p style="font-size:15px;font-weight:600;margin:0;">${money(p.capital)}</p></div>
       <div class="card" style="border:1px solid #e5e1d8;"><p class="lbl">Cuota</p><p style="font-size:15px;font-weight:600;margin:0;">${money(r.tabla[0] ? abonosDirectosDeFila(p, r.tabla[0], true).fila.cuota : r.cuota)}</p></div>
@@ -6229,7 +6234,7 @@ function cargarPDFLibs(cb){
   });
 }
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.41.5";
+const JR_VERSION = "1.41.6";
 // La versión nueva NO se usa hasta que tocas "Actualizar": se le pide al sw.js que la active
 // y, cuando confirma, se recarga la app.
 function aplicarActualizacion(){
@@ -8443,7 +8448,7 @@ function viewPagos(){
       <p style="font-size:14px;font-weight:700;color:#00796A;margin:0;white-space:nowrap;">${money(totalGeneral)}</p>
     </div>`;
     // Pantalla del préstamo: resumen arriba, "Pagos vigentes" abierto y "De antes de modificar" cerrado.
-    const cuerpo = `<div class="tabla-card fila-pago" style="cursor:default;">
+    const cuerpo = `<div class="resumen-fijo"><div class="tabla-card fila-pago" style="cursor:default;margin:0;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #e5e1d8;">
         <div style="min-width:0;">
           <p style="font-size:15px;font-weight:700;margin:0;">${nombre}</p>
@@ -8451,11 +8456,13 @@ function viewPagos(){
         </div>
         <p style="font-size:14px;font-weight:700;color:#00796A;margin:0;white-space:nowrap;">${money(totalGeneral)}</p>
       </div>
-      <div style="padding:10px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-bottom:1px solid #e5e1d8;">
+      <div style="padding:10px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
         <div><p class="hint" style="margin:0 0 2px;white-space:nowrap;">Prestado (neto)</p><p style="font-size:13.5px;font-weight:700;margin:0;">${money(capitalNeto)}</p></div>
         <div><p class="hint" style="margin:0 0 2px;white-space:nowrap;">Pendiente hoy</p><p style="font-size:13.5px;font-weight:700;margin:0;">${money(r.capitalPendiente||0)}</p></div>
         <div><p class="hint" style="margin:0 0 2px;white-space:nowrap;">Total cobrado</p><p style="font-size:13.5px;font-weight:700;margin:0;">${money(totalGeneral)}</p></div>${desgloseNeto?`<p class="hint" style="grid-column:1/-1;margin:0;font-size:11.5px;">${desgloseNeto}</p>`:""}
       </div>
+    </div></div>
+    <div class="tabla-card fila-pago" style="cursor:default;">
       <div style="padding:12px 16px;">
         ${vigentes.length ? `<details class="pg-sec" data-k="pgv-${p.id}" open><summary><span>Pagos vigentes (${vigentes.length})</span><b>${money(totalVigente)}</b></summary>${vigentes.map(pg=>filaVigente(p,pg,vigentes)).join("")}</details>` : ""}
         ${archivados.length ? `<details class="pg-sec" data-k="pga-${p.id}"><summary><span>De antes de modificar (${archivados.length})</span><b>${money(totalArchivado)}</b></summary>${archivados.map(pg=>filaArchivada(p,pg,archivados)).join("")}</details>` : ""}
@@ -8470,7 +8477,17 @@ function viewPagos(){
     if(d) return `<div class="panel-prox panel-lista">${d.cuerpo}</div>`;
     state.vista = "lista";
   }
-  return `<div class="panel-prox panel-lista"><p class="section-title dorado">Pagos por préstamo (${tarjetas.length})</p>${tarjetas.map(t=>t.fila).join("")}</div>`;
+  // Buscador por nombre o código (no distingue mayúsculas ni tildes).
+  const _sinTildes = (t)=> String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const _q = _sinTildes(state.qPagos).trim();
+  const visibles = !_q ? tarjetas : tarjetas.filter(t=>{
+    const cli = state.clientes.find(c=>c.id===t.p.clienteId);
+    return _sinTildes((cli?cli.nombre:"") + " " + t.p.codigo).includes(_q);
+  });
+  return `<div class="toprow buscador" style="margin-bottom:16px;">
+    <input id="buscarPagos" style="flex:1;" placeholder="Buscar pago por cliente o código" value="${jrEscapeHtml(state.qPagos||"")}" oninput="state.qPagos=this.value; render()">
+  </div>
+  <div class="panel-prox panel-lista"><p class="section-title dorado">Pagos por préstamo (${visibles.length})</p>${visibles.map(t=>t.fila).join("") || '<p class="empty">No hay pagos que coincidan con la búsqueda.</p>'}</div>`;
 }
 function eliminarPago(prestamoId, pagoId){
   const p = state.prestamos.find(x=>x.id===prestamoId);
@@ -8858,6 +8875,12 @@ async function licVerificar(clave){
   if(data === "inactiva") return { ok:false, motivo:"Esta licencia está desactivada." };
   if(data === "vencida") return { ok:false, motivo:"Esta licencia venció. Contacta al proveedor de la app para renovarla." };
   if(data === "otro_dispositivo") return { ok:false, motivo:"Esta licencia ya está en uso en otro dispositivo." };
+  if(data === "liberada"){
+    // El administrador liberó este dispositivo: se descarta su identificador para que, al escribir la clave otra vez,
+    // se registre como un dispositivo nuevo (y el teléfono anterior ya no pueda reclamarla solo).
+    try{ localStorage.removeItem("jrp_device_id"); }catch(e){}
+    return { ok:false, motivo:"Esta licencia fue liberada. Escribe la clave para activarla de nuevo en este dispositivo." };
+  }
   if(data === "producto_incorrecto") return { ok:false, motivo:"Esa clave no es para esta versión de la app." };
   return { ok:false, red:true, motivo:"No se pudo verificar la licencia. Intenta de nuevo." };
 }
@@ -8942,8 +8965,7 @@ async function licArrancar(){
   licPedirClave(r.motivo);
 }
 
-render();
-if(typeof autoSincronizarAlAbrir === "function") autoSincronizarAlAbrir();
+licArrancar();
 </script>
 <script type="text/plain" id="lib-jspdf">/** @license
  *
