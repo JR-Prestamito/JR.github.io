@@ -525,7 +525,7 @@
   .aj-ico{flex:none;width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:rgba(var(--cc),.15);color:rgb(var(--cc));}
   .aj-ico svg{width:22px;height:22px;}
   [data-theme="dark"] .aj-ico{background:rgba(var(--cc),.22);}
-  .aj-grupo-cuerpo{padding:1px 11px 6px;}
+  .aj-grupo-cuerpo{padding:11px 11px 0;}
   .aj-grupo-cuerpo > .row-card{margin-bottom:11px;padding:14px;}
   .aj-grupo-cuerpo .nota-ayuda{font-size:13px;line-height:1.5;opacity:.85;}
 
@@ -1341,6 +1341,10 @@ document.addEventListener("toggle", function(ev){
   const d = ev.target;
   if(!d || d.tagName !== "DETAILS" || !d.closest || !d.closest("#app")) return;
   if(d.hasAttribute("data-busq")) return;   // buscando: todas las categorías con resultados van abiertas
+  if(d.classList.contains("aj-sec") && d.closest(".aj-pan") && ajSeccionesAbiertas()){
+    (window._ajCerradas = window._ajCerradas || {})[d.id] = !d.open;
+    return;
+  }
   // Solo una sección abierta a la vez: al abrir una, se cierran las otras de su misma lista.
   if(d.open && d.parentElement){
     Array.prototype.forEach.call(d.parentElement.children, function(x){
@@ -3095,6 +3099,7 @@ document.documentElement.setAttribute("data-inicio", state.config.estiloInicio =
       const conAbierta = [];
       document.querySelectorAll("#app details").forEach(function(d, i){
         if(d.hasAttribute("data-busq")) return;
+        if(ajSeccionesAbiertas() && d.classList.contains("aj-sec")) return;
         let abrir = lst.indexOf(d.getAttribute("data-k") || ("i"+i)) !== -1;
         if(abrir){ if(conAbierta.indexOf(d.parentElement) !== -1) abrir = false; else conAbierta.push(d.parentElement); }
         d.open = abrir;
@@ -6224,7 +6229,7 @@ function cargarPDFLibs(cb){
   });
 }
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.41.4";
+const JR_VERSION = "1.41.5";
 // La versión nueva NO se usa hasta que tocas "Actualizar": se le pide al sw.js que la active
 // y, cuando confirma, se recarga la app.
 function aplicarActualizacion(){
@@ -6287,7 +6292,7 @@ const AJ_GRUPOS = [
     ids:["sec-clave"] }
 ];
 function grupoAjustesPorClave(k){ return AJ_GRUPOS.filter(function(g){ return g.k === k; })[0] || null; }
-function abrirGrupoAjustes(k){ state._ajGrupo = k; if(window._abiertos) delete window._abiertos["inicio|ajustes|"]; render(); window.scrollTo(0, 0); }
+function abrirGrupoAjustes(k){ window._ajCerradas = {}; state._ajGrupo = k; if(window._abiertos) delete window._abiertos["inicio|ajustes|"]; render(); window.scrollTo(0, 0); }
 function volverDeAjustesPantalla(){
   if(state._ajGrupo && estiloAjustes() === "pantallas"){ state._ajGrupo = null; render(); window.scrollTo(0, 0); }
   else { state.vista = "lista"; render(); }
@@ -6366,6 +6371,21 @@ function agruparAjustesPlegables(){
 function estiloAjustes(){
   try{ return localStorage.getItem(jrKey("jr_estilo_ajustes")) === "pantallas" ? "pantallas" : "plegables"; }catch(e){ return "plegables"; }
 }
+// Solo para "Menú por pantallas": las secciones de cada pantalla pueden empezar abiertas o cerradas.
+function ajSeccionesAbiertas(){
+  try{ return estiloAjustes() === "pantallas" && localStorage.getItem(jrKey("jr_aj_abiertas")) === "1"; }catch(e){ return false; }
+}
+function cambiarSeccionesAjustes(v){
+  try{ localStorage.setItem(jrKey("jr_aj_abiertas"), v === "abiertas" ? "1" : "0"); }catch(e){}
+  window._ajCerradas = {};
+  if(window._abiertos) delete window._abiertos["inicio|ajustes|"];
+  render();
+}
+function abrirSeccionesAjustes(){
+  if(state.vista !== "ajustes" || !ajSeccionesAbiertas()) return;
+  const cerradas = window._ajCerradas || {};
+  document.querySelectorAll("#app .aj-pan details.aj-sec").forEach(function(d){ d.open = !cerradas[d.id]; });
+}
 function cambiarEstiloAjustes(v){
   try{ localStorage.setItem(jrKey("jr_estilo_ajustes"), v); }catch(e){}
   state._ajGrupo = (v === "pantallas") ? "ajg-general" : null;   // te deja en General, donde está esta opción
@@ -6382,6 +6402,12 @@ function estiloAjustesCardHtml(){
         <option value="pantallas" ${e==="pantallas"?"selected":""}>Menú por pantallas (una pantalla por sección)</option>
       </select>
     </label>
+    ${e==="pantallas" ? `<label style="margin:10px 0 0;"><span>Secciones de cada pantalla</span>
+      <select id="f_seccionesAjustes" onchange="cambiarSeccionesAjustes(this.value)">
+        <option value="cerradas" ${ajSeccionesAbiertas()?"":"selected"}>Cerradas (solo los títulos)</option>
+        <option value="abiertas" ${ajSeccionesAbiertas()?"selected":""}>Abiertas (todo a la vista)</option>
+      </select>
+    </label>` : ""}
   </div>`;
 }
 // Dentro de cada grupo de Ajustes, cada tarjeta se ve cerrada (solo el título) y se abre al tocarla.
@@ -6403,7 +6429,7 @@ function plegarTarjetasAjustes(){
     t.parentNode.replaceChild(det, t);
   }); });
 }
-function agruparAjustes(){ (estiloAjustes() === "pantallas" ? agruparAjustesPantallas() : agruparAjustesPlegables()); plegarTarjetasAjustes(); }
+function agruparAjustes(){ (estiloAjustes() === "pantallas" ? agruparAjustesPantallas() : agruparAjustesPlegables()); plegarTarjetasAjustes(); abrirSeccionesAjustes(); }
 // ===== Cuentas bancarias por banco del cliente =====
 // El cliente tiene un campo "Banco que usa". En los mensajes, la palabra {cuentas} se reemplaza
 // por tus cuentas de ESE banco; si el cliente no tiene banco anotado (o no coincide con ninguna
@@ -8832,12 +8858,6 @@ async function licVerificar(clave){
   if(data === "inactiva") return { ok:false, motivo:"Esta licencia está desactivada." };
   if(data === "vencida") return { ok:false, motivo:"Esta licencia venció. Contacta al proveedor de la app para renovarla." };
   if(data === "otro_dispositivo") return { ok:false, motivo:"Esta licencia ya está en uso en otro dispositivo." };
-  if(data === "liberada"){
-    // El administrador liberó este dispositivo: se descarta su identificador para que, al escribir la clave otra vez,
-    // se registre como un dispositivo nuevo (y el teléfono anterior ya no pueda reclamarla solo).
-    try{ localStorage.removeItem("jrp_device_id"); }catch(e){}
-    return { ok:false, motivo:"Esta licencia fue liberada. Escribe la clave para activarla de nuevo en este dispositivo." };
-  }
   if(data === "producto_incorrecto") return { ok:false, motivo:"Esa clave no es para esta versión de la app." };
   return { ok:false, red:true, motivo:"No se pudo verificar la licencia. Intenta de nuevo." };
 }
@@ -8922,7 +8942,8 @@ async function licArrancar(){
   licPedirClave(r.motivo);
 }
 
-licArrancar();
+render();
+if(typeof autoSincronizarAlAbrir === "function") autoSincronizarAlAbrir();
 </script>
 <script type="text/plain" id="lib-jspdf">/** @license
  *
