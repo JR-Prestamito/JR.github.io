@@ -322,9 +322,8 @@
     [data-theme="dark"] .avatar,[data-theme="dark"] .tab-btn.active,[data-theme="dark"] .name{color:#F3F0E8;}
     [data-theme="dark"] header h1,[data-theme="dark"] header .backbtn,[data-theme="dark"] .v3-rep,[data-theme="dark"] .v3-rep p,[data-theme="dark"] .iconbtn,[data-theme="dark"] .fab{color:#F3F0E8;}
     /* Modo claro: fondos blancos puros -> blanco cálido; textos blancos -> blanco suave */
-    html:not([data-theme="dark"]) .row-card,html:not([data-theme="dark"]) .menu-opciones-panel,html:not([data-theme="dark"]) .stat-card,html:not([data-theme="dark"]) .clientes-card,html:not([data-theme="dark"]) input,html:not([data-theme="dark"]) select,html:not([data-theme="dark"]) textarea,html:not([data-theme="dark"]) .btn-outline,html:not([data-theme="dark"]) .btn-danger,html:not([data-theme="dark"]) .searchbar,html:not([data-theme="dark"]) .jr-modal-card{background:#FBF9F4;}
-    html:not([data-theme="dark"]) header h1,html:not([data-theme="dark"]) header .backbtn,html:not([data-theme="dark"]) .menu-opciones-btn,html:not([data-theme="dark"]) .v3-val,html:not([data-theme="dark"]) .v3-mini .m-val,html:not([data-theme="dark"]) .v3-tile,html:not([data-theme="dark"]) .v3-rep,html:not([data-theme="dark"]) .v3-rep p,html:not([data-theme="dark"]) .btn-navy,html:not([data-theme="dark"]) .btn-gold,html:not([data-theme="dark"]) .iconbtn,html:not([data-theme="dark"]) .fab,html:not([data-theme="dark"]) .home-hero .hero-val{color:#F3F0E8;}
-    html:not([data-theme="dark"]) .v3-home .v3-tile .t-lbl{color:rgba(243,240,232,.92);}
+    html:not([data-theme="dark"]) .row-card,html:not([data-theme="dark"]) .menu-opciones-panel,html:not([data-theme="dark"]) input,html:not([data-theme="dark"]) select,html:not([data-theme="dark"]) textarea,html:not([data-theme="dark"]) .btn-outline,html:not([data-theme="dark"]) .btn-danger,html:not([data-theme="dark"]) .jr-modal-card{background:#FBF9F4;}
+    html:not([data-theme="dark"]) header h1,html:not([data-theme="dark"]) header .backbtn,html:not([data-theme="dark"]) .menu-opciones-btn,html:not([data-theme="dark"]) .v3-rep,html:not([data-theme="dark"]) .v3-rep p,html:not([data-theme="dark"]) .btn-gold,html:not([data-theme="dark"]) .iconbtn,html:not([data-theme="dark"]) .fab{color:#F3F0E8;}
   }
 
   .chips-var{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;}
@@ -2562,10 +2561,34 @@ const JR_REBLOQUEO_MS = 60 * 1000;
     try{ t = Number(sessionStorage.getItem(kOculto) || 0); sessionStorage.removeItem(kOculto); }catch(e){}
     if(!t || Date.now() - t <= JR_REBLOQUEO_MS) return false;
     if(!desbloqueado) return false;
-    desbloqueado = false;
-    try{ sessionStorage.removeItem(jrKey("jr_desbloqueado")); }catch(e){}
+    bloquear();
     return true;
   }
+  // Antes de bloquear se anota la posición y lo escrito, para devolverlo tal cual al ingresar.
+  function bloquear(){
+    if(document.getElementById("app") && document.querySelector("#app > header")){
+      window._scrollBloqueo = window.scrollY;
+      window._camposBloqueo = Array.prototype.filter.call(
+        document.querySelectorAll("#app input[id], #app textarea[id], #app select[id]"),
+        function(c){ return c.type !== "file" && c.type !== "password"; }
+      ).map(function(c){ return { id: c.id, valor: c.value, marcado: c.checked }; });
+    }
+    desbloqueado = false;
+    try{ sessionStorage.removeItem(jrKey("jr_desbloqueado")); }catch(e){}
+  }
+  // Sin tocar la app durante el mismo tiempo, con la pantalla a la vista, también se bloquea sola.
+  let ultimoToque = Date.now();
+  ["pointerdown","touchstart","touchmove","keydown","input","change","wheel","scroll"].forEach(function(ev){
+    document.addEventListener(ev, function(){ ultimoToque = Date.now(); }, { capture: true, passive: true });
+  });
+  setInterval(function(){
+    if(!desbloqueado || document.visibilityState === "hidden" || Date.now() - ultimoToque <= JR_REBLOQUEO_MS) return;
+    bloquear();
+    jrCerrarModal();
+    state._huellaYaIntentada = false;
+    state._claveAbierta = false;
+    render();
+  }, 2000);
   bloquearSiToca();
   // Al salir de la app se tapa la pantalla, para que al regresar no se vea lo que había antes de
   // decidir si toca pedir el ingreso.
@@ -2576,6 +2599,7 @@ const JR_REBLOQUEO_MS = 60 * 1000;
   }
   function quitarVelo(){ const v = document.getElementById("jr-velo"); if(v) v.remove(); }
   document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState !== "hidden") ultimoToque = Date.now();
     try{
       if(document.visibilityState === "hidden"){ ponerVelo(); sessionStorage.setItem(kOculto, String(Date.now())); return; }
       if(bloquearSiToca() && state && state.config){   // se redibuja SIEMPRE: con o sin clave, al pasar el minuto aparece la pantalla de ingreso
@@ -2990,6 +3014,7 @@ document.documentElement.setAttribute("data-inicio", state.config.estiloInicio =
      && _vistaPrev && _vistaPrev !== "lista" && window._scrollMem[claveVista] != null){
     _scrollDestino = window._scrollMem[claveVista];
   }
+  if(window._scrollBloqueo != null){ if(mismaVista) _scrollDestino = window._scrollBloqueo; window._scrollBloqueo = null; }
   // Refrescar la página: vuelve a la misma pantalla y a la misma posición.
   if(_primerRender && _navPrevia && _navPrevia.claveScroll === claveVista && _navPrevia.scroll){
     _scrollDestino = _navPrevia.scroll;
@@ -3048,7 +3073,7 @@ document.documentElement.setAttribute("data-inicio", state.config.estiloInicio =
   const tituloCalculadora = state.tab==="prestamos" && state.vista==="calculadora" ? "Calculadora" : null;
   const tituloContrato = state.tab==="prestamos" && state.vista==="contrato" ? "Contrato de préstamo" : null;
   document.title = nombreApp();
-  html += `<div><p>${nombreApp().toUpperCase()}</p><h1>${state.tab==="prestamos"&&state.vista==="cartera"?"Cartera vencida":(state.tab==="prestamos"&&state.vista==="refinanciar"?"Refinanciar":(state.tab==="prestamos"&&state.vista==="colaRecordatorio"?"Enviar recordatorios":(state.tab==="pagos"&&state.vista==="recibo"?"Recibo de pago":(state.tab==="pagos"&&state.vista==="pagosPrestamo"?"Pagos del préstamo":(tituloReporte||tituloResultados||tituloModificaciones||tituloDesembolsos||tituloHistorialPagos||tituloEstadisticas||tituloAjustes||tituloNuevoPrestamo||tituloNuevoCliente||tituloCalculadora||tituloContrato||titles[state.tab])))))}</h1></div>
+  html += `<div><p>${nombreApp().toUpperCase()}</p><h1>${state.tab==="prestamos"&&state.vista==="cartera"?"Cartera vencida":(state.tab==="prestamos"&&state.vista==="refinanciar"?"Refinanciando":(state.tab==="prestamos"&&state.vista==="colaRecordatorio"?"Enviar recordatorios":(state.tab==="pagos"&&state.vista==="recibo"?"Recibo de pago":(state.tab==="pagos"&&state.vista==="pagosPrestamo"?"Pagos del préstamo":(tituloReporte||tituloResultados||tituloModificaciones||tituloDesembolsos||tituloHistorialPagos||tituloEstadisticas||tituloAjustes||tituloNuevoPrestamo||tituloNuevoCliente||tituloCalculadora||tituloContrato||titles[state.tab])))))}</h1></div>
     </div>`;
   if(state.tab==="inicio" && state.vista==="lista"){
     html += `<button class="backbtn" id="btn-recargar" style="margin-right:6px;" title="Recargar" onclick="recargarApp()">${ICONS.refresh}</button>`;
@@ -3097,6 +3122,15 @@ document.documentElement.setAttribute("data-inicio", state.config.estiloInicio =
   // largas nunca se recortaran a 2 líneas: el recorte se calculaba sobre la pantalla anterior.
   function despuesDePintar(){
     agruparAjustes();
+    // Lo que estaba escrito antes de un bloqueo.
+    if(window._camposBloqueo){
+      if(mismaVista) window._camposBloqueo.forEach(function(g){
+        const c = document.getElementById(g.id);
+        if(!c) return;
+        if(c.type === "checkbox" || c.type === "radio") c.checked = g.marcado; else c.value = g.valor;
+      });
+      window._camposBloqueo = null;
+    }
     // Reabre las listas que estaban abiertas en esta pantalla (antes de restaurar el scroll).
     (function(){
       const lst = (window._abiertos || {})[claveVista];
@@ -5715,11 +5749,17 @@ function abrirRefinanciar(id){
     origenId: id, enganche:"", adicional:"", tasa:p.tasa, periodo:p.periodo, metodo:p.metodo,
     cuotas: p.cuotas || "", fechaInicio: hoyISO()
   };
+  window._rf.datosIniciales = datosCalculoRefinanciar(window._rf);
   state.vista = "refinanciar";
   render();
 }
+function datosCalculoRefinanciar(f){
+  return JSON.stringify([f.adicional, String(f.tasa), f.periodo, f.metodo, String(f.cuotas)]);
+}
 function viewRefinanciar(){
   const f = window._rf;
+  // La clasificación NIIF se muestra a partir del primer cambio en los datos del cálculo.
+  if(!f.verNIIF && datosCalculoRefinanciar(f) !== f.datosIniciales) f.verNIIF = true;
   const origen = state.prestamos.find(x=>x.id===f.origenId);
   if(!origen){ state.vista="lista"; return viewPrestamos(); }
   const cli = state.clientes.find(c=>c.id===origen.clienteId);
@@ -5799,12 +5839,11 @@ function viewRefinanciar(){
   }
 
   return `
-    <div class="card" style="background:${NAVY};margin-bottom:16px;">
-      <p style="color:#F3F0E8;font-size:12px;margin:0;">Refinanciando ${origen.codigo} · ${cli?cli.nombre:"—"}</p>
-      <p style="color:#F3F0E8;font-size:22px;font-weight:700;margin:4px 0 0;">${money(capitalPendiente)}</p>
-      <p style="color:#F3F0E8;font-size:12px;margin:2px 0 0;">capital pendiente a refinanciar</p>
-    </div>
-    ${clasificacionHtml || `<p class="hint nota-ayuda" style="margin-bottom:12px;">Completa la tasa, cuotas y método abajo para ver aquí la clasificación NIIF PYMES (sustancial o no) de este refinanciamiento.</p>`}
+    <div class="resumen-fijo"><div class="card" style="background:${NAVY};margin:0;">
+      <p style="color:#F3F0E8;font-size:17px;font-weight:600;line-height:1.25;margin:0;">${origen.codigo} · ${cli?cli.nombre:"—"}</p>
+      <p style="color:#F3F0E8;font-size:18px;font-weight:700;margin:4px 0 0;">${money(capitalPendiente)}</p>
+      <p class="dp-sub" style="color:#F3F0E8;font-size:12px;margin:2px 0 0;">Capital pendiente a refinanciar</p>
+    </div></div>
     <label><span>Monto adicional a desembolsar (L, opcional)</span><input id="rf_adicional" type="text" inputmode="decimal" value="${f.adicional}" oninput="window._rf.adicional=filtrarDecimal(this.value); render()"></label>
     <label><span>Tasa de interés por período (%)</span><input id="rf_tasa" type="text" inputmode="decimal" value="${f.tasa}" oninput="window._rf.tasa=filtrarDecimal(this.value); render()"></label>
     <label><span>Período de pago</span><select onchange="window._rf.periodo=this.value; render()">${periodoOpts}</select></label>
@@ -5814,6 +5853,7 @@ function viewRefinanciar(){
     ${interesHtml}
     ${fechaHtml}
     ${previewHtml}
+    ${f.verNIIF ? clasificacionHtml : ""}
     <div class="flexrow">
       <button class="btn btn-outline" onclick="window._rf=null; state.vista='detalle'; render()">Cancelar</button>
       <button class="btn btn-gold" onclick="guardarRefinanciamiento()" ${nuevoCapital<=0?"disabled style='opacity:.4'":""}>Confirmar refinanciamiento</button>
@@ -6113,13 +6153,13 @@ function viewDetallePrestamo(){
 
   return `
     <div class="resumen-fijo"><div class="card" style="background:${NAVY};margin:0;">
-      <p style="color:#F3F0E8;font-size:18px;font-weight:600;line-height:1.25;margin:0;">${p.codigo} · ${cli?cli.nombre:"—"}</p>
-      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:10px;">
+      <p style="color:#F3F0E8;font-size:17px;font-weight:600;line-height:1.25;margin:0;">${p.codigo} · ${cli?cli.nombre:"—"}</p>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:4px;">
         <div>
-          <p style="color:#F3F0E8;font-size:20px;font-weight:700;margin:0;">${money(r.saldoPendiente)}</p>
+          <p style="color:#F3F0E8;font-size:18px;font-weight:700;margin:0;">${money(r.saldoPendiente)}</p>
           <p class="dp-sub" style="color:#F3F0E8;font-size:12px;margin:2px 0 0;">Saldo pendiente</p>
         </div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right;">
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;">
           ${badge(atraso>0?"Vencido":r.estado)}<span class="dp-met" style="color:#F3F0E8;font-size:12px;">${p.metodo}</span>
         </div>
       </div>
@@ -6234,7 +6274,7 @@ function cargarPDFLibs(cb){
   });
 }
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.41.6";
+const JR_VERSION = "1.41.8";
 // La versión nueva NO se usa hasta que tocas "Actualizar": se le pide al sw.js que la active
 // y, cuando confirma, se recarga la app.
 function aplicarActualizacion(){
