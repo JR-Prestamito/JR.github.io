@@ -47,7 +47,7 @@
   #pull-refresh-indicator .spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.4);border-top-color:#FBF9F4;border-radius:50%;animation:pr-spin .7s linear infinite;}
   @keyframes pr-spin{to{transform:rotate(360deg);}}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:#1B2A4A;overscroll-behavior-y:contain;}
-  #app{margin:0 auto;min-height:100vh;position:relative;padding-bottom:calc(70px + env(safe-area-inset-bottom,0px));background:var(--cream);overscroll-behavior-y:contain;}
+  #app{margin:0 auto;min-height:100vh;min-height:100dvh;position:relative;padding-bottom:calc(70px + env(safe-area-inset-bottom,0px));background:var(--cream);overscroll-behavior-y:contain;}
   header{background:var(--navy);padding:calc(20px + env(safe-area-inset-top)) 12px 16px;position:sticky;top:0;z-index:400;}
   header p{color:#C9973E;font-size:11px;margin:0 0 2px;letter-spacing:.03em;}
   header h1{color:#F3F0E8;font-size:19px;margin:0;font-weight:600;}
@@ -805,8 +805,6 @@
   [data-inicio="marino"] .ini-hero,[data-inicio="marino"][data-theme="dark"] .ini-hero{background:#1B2A4A !important;}
   [data-inicio="marino"] .est-hero,[data-inicio="marino"][data-theme="dark"] .est-hero{background:#1B2A4A !important;}
   /* v25.26: en estilo verde, la tarjeta de saldo pendiente usa el verde de la app */
-  [data-inicio="verde"] .card[style*="1B2A4A"]{background:#00796A !important;}
-  [data-inicio="verde"][data-theme="dark"] .card[style*="1B2A4A"]{background:#00574C !important;}
   [data-inicio="verde"] .card[style*="1B2A4A"] .b-activo,[data-inicio="verde"] .card[style*="1B2A4A"] .b-pagado{color:#F3F0E8 !important;}
   /* v25.34: etiquetas "Palabras para insertar" según el estilo elegido (verde confianza / azul marino) */
   [data-inicio="verde"] .chip-var{color:#00796A;background:rgba(0,121,106,.10);border-color:rgba(0,121,106,.45);}
@@ -1024,9 +1022,13 @@
   html[data-inicio="verde"] body #app .aj-grupo[open]>summary, html[data-inicio="verde"] body #app .cuenta-det[open]>summary{background:rgba(0,121,106,.10);}
   html[data-inicio="verde"][data-theme="dark"] body #app .aj-grupo[open]>summary, html[data-inicio="verde"][data-theme="dark"] body #app .cuenta-det[open]>summary{background:rgba(128,203,196,.10);}
   /* v1.41.6: resumen del préstamo fijo bajo el encabezado (Detalle y Pagos del préstamo), con el mismo ancho */
-  .resumen-fijo{position:sticky;top:calc(var(--header-h,78px) - 1px);z-index:390;background:var(--cream);margin:-16px -12px 12px;padding:12px 12px 8px;box-shadow:0 5px 8px -7px rgba(0,0,0,.28);}
+  .resumen-fijo{position:sticky;top:calc(var(--header-h,78px) - 1px);z-index:390;background:var(--cream);margin:-16px -12px 4px;padding:12px 12px 8px;}
+  html.jr-desplazado .resumen-fijo{box-shadow:0 5px 8px -7px rgba(0,0,0,.28);}
   [data-theme="dark"] .resumen-fijo{background:#12161F;}
   @media print{.resumen-fijo{position:static;box-shadow:none;}}
+  /* ===== 1.42.1: las tarjetas grandes comparten un mismo verde (#00796A) y brillo ===== */
+  [data-inicio="verde"] .ini-hero,[data-inicio="verde"] .est-hero,[data-inicio="verde"] .card[style*="1B2A4A"]{background:radial-gradient(circle at 92% 0%,rgba(255,255,255,.14) 0,rgba(255,255,255,0) 55%),#00796A !important;}
+  [data-inicio="verde"][data-theme="dark"] .ini-hero,[data-inicio="verde"][data-theme="dark"] .est-hero,[data-inicio="verde"][data-theme="dark"] .card[style*="1B2A4A"]{background:radial-gradient(circle at 92% 0%,rgba(255,255,255,.08) 0,rgba(255,255,255,0) 55%),#00796A !important;}
 </style>
 </head>
 <body>
@@ -1170,6 +1172,10 @@ document.addEventListener("toggle", function(ev){
   window._abiertos[clave] = abiertas;
   if(typeof guardarNav === "function") guardarNav();
 }, true);
+// La sombra de las tarjetas fijas aparece solo cuando algo pasa por debajo de ellas.
+document.addEventListener("scroll", function(){
+  document.documentElement.classList.toggle("jr-desplazado", window.scrollY > 2);
+}, { passive: true });
 // ===== Tamaño de letra (por dispositivo, no viaja a la nube) =====
 // La app define casi todos los tamaños en píxeles, así que en vez de tocar uno por uno se
 // multiplica cada font-size en px (hojas de estilo y estilos en línea) por un factor.
@@ -1350,7 +1356,7 @@ window.addEventListener("resize", autoTextareasMensajes);
 const PLANTILLA_RECORDATORIO_DEFECTO = "Hola {nombre}, su préstamo {codigo} tiene {cuotas} vencida(s) desde el {fecha} ({dias} de atraso), por un total de {monto}{detalleProxima}. Le agradecemos ponerse al día lo antes posible. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.42.0";
+const JR_VERSION = "1.42.2";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -5506,7 +5512,7 @@ function viewPagos(){
     } else if(_aum>0.005){
       desgloseNeto = `Inicial ${money(capitalOriginalDesembolsado(p))} + aumentos ${money(_aum)}`;
     }
-    const _sub = `${p.codigo} · ${numPagosTotal} pago${numPagosTotal===1?"":"s"}${numModificaciones>0?` · ${numModificaciones} modificación${numModificaciones===1?"":"es"}`:""}`;
+    const _sub = `${p.codigo} · ${numPagosTotal} pago${numPagosTotal===1?"":"s"}${numModificaciones>0?` · ${numModificaciones} modificaci${numModificaciones===1?"ón":"ones"}`:""}`;
     // Fila de la lista (igual que las de Clientes): al tocarla se abre la pantalla de pagos de ese préstamo.
     const fila = `<div class="row-card fila-inicio" style="cursor:pointer;" onclick="verPagosPrestamo('${p.id}')">
       <div style="min-width:0;"><p class="name">${nombre}</p><p class="sub">${_sub}</p></div>
