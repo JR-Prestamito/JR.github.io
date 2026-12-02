@@ -1356,7 +1356,7 @@ window.addEventListener("resize", autoTextareasMensajes);
 const PLANTILLA_RECORDATORIO_DEFECTO = "Hola {nombre}, su préstamo {codigo} tiene {cuotas} vencida(s) desde el {fecha} ({dias} de atraso), por un total de {monto}{detalleProxima}. Le agradecemos ponerse al día lo antes posible. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.42.2";
+const JR_VERSION = "1.42.3";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -1399,22 +1399,6 @@ const RECIBO_CAMPOS = [
   ["balance","Saldo pendiente (capital + interés)",true],["excluirMora","Excluir mora del saldo pendiente",true],
   ["proximoPago","Fecha próximo pago",true],["fechaTermino","Fecha término",false],["hora","Hora junto a la fecha",true]
 ];
-// Antes de salir de la app (cerrar la pestaña, recargar, o navegar a otra página) el
-// navegador muestra su propio aviso de "¿Seguro que quieres salir?". No se puede cambiar el
-// texto de ese aviso (los navegadores lo bloquean por seguridad, para que un sitio no pueda
-// poner un mensaje falso/engañoso), pero sí se puede activar que aparezca. Aplica igual
-// estando en cualquier pantalla o formulario de la app, no solo en la lista principal.
-// Excepción: cuando la recarga la dispara nuestro propio gesto de "deslizar para
-// actualizar" (ver más abajo), no tiene sentido preguntar — el usuario ya pidió recargar a
-// propósito — así que ese gesto marca _recargaIntencional primero para saltarse el aviso.
-let _recargaIntencional = false;
-// Los botones de "Enviar WhatsApp/SMS" (recordatorios) a veces disparan este mismo aviso,
-// aunque en realidad no se está saliendo de la app — solo se le pasa el turno a otra app
-// instalada (o se abre una pestaña nueva). En Android, Chrome a veces igual lo cuenta como
-// una salida de la página. Por eso esos botones avisan primero con _saliendoAAppExterna, y
-// la protección se reactiva sola un instante después (por si la app externa no estaba
-// instalada y el usuario se quedó aquí mismo, sigue protegido para el resto de la sesión).
-let _saliendoAAppExterna = false;
 let _waPend = null;
 document.addEventListener("click", function(e){
   const a = e.target.closest && e.target.closest("a[href^='https://wa.me/']");
@@ -1431,12 +1415,6 @@ document.addEventListener("click", function(e){
       <button class="btn btn-outline" onclick="waElegir(null)">Cancelar</button>
     </div></div></div>`;
 }, true);
-window.addEventListener("beforeunload", function(e){
-  if(_recargaIntencional || _saliendoAAppExterna) return;
-  e.preventDefault();
-  e.returnValue = "";
-  return "";
-});
 // --- Botón/gesto "atrás" del teléfono: ya no saca de la app. Retrocede dentro de ella (igual que
 // la flecha ‹ del encabezado) y, estando en Inicio, pregunta "¿Salir de la app?".
 // Se deja una entrada de historial "guardia" para poder atrapar el botón atrás; al recargar no se duplica.
@@ -1465,7 +1443,7 @@ window.addEventListener("popstate", function(e){
   if(jrAtrasEnApp() === "raiz"){
     // En Inicio: no hay cuadro. El primer atrás solo muestra el aviso y deja libre el siguiente atrás (sale de la app).
     // La protección vuelve cuando el usuario toca la pantalla.
-    _esperandoSalida = true; _saliendoAAppExterna = true;
+    _esperandoSalida = true;
     if(k > 0){ _ignorarPop = true; history.go(-k); setTimeout(function(){ _ignorarPop = false; }, 600); }
     let av = document.getElementById("jr-aviso-salir");
     if(!av){ av = document.createElement("div"); av.id = "jr-aviso-salir"; document.body.appendChild(av); }
@@ -1530,6 +1508,27 @@ const LIC_SUPABASE_URL = "https://kbskmdtgwnagdigtdlze.supabase.co";
 const LIC_SUPABASE_KEY = "sb_publishable_AnwNz39_voG8r7XnjCG6Vg_75jK9Aa7";
 const LIC_PLAN = "pro"; // esta copia del archivo solo acepta licencias del plan "pro"
 const LIC_DIAS_GRACIA = 5; // días que puede seguir usándose sin internet antes de exigir reconexión
+// --- Sin autocompletado del navegador ---
+// Ningún campo de la app ofrece datos guardados por el navegador (nombres, teléfonos, direcciones, claves).
+// Se aplica a todos los campos, también a los que aparecen después (formularios, ventanas emergentes).
+function jrSinAutocompletar(raiz){
+  if(!raiz || raiz.nodeType !== 1) return;
+  const aplicar = function(el){
+    const t = (el.getAttribute("type") || "").toLowerCase();
+    if(el.tagName === "INPUT" && /^(checkbox|radio|button|submit|reset|range|file|hidden|image|color)$/.test(t)) return;
+    const v = (t === "password") ? "new-password" : "off";
+    if(el.getAttribute("autocomplete") !== v) el.setAttribute("autocomplete", v);
+  };
+  if(/^(INPUT|TEXTAREA|SELECT|FORM)$/.test(raiz.tagName)) aplicar(raiz);
+  raiz.querySelectorAll("input,textarea,select,form").forEach(aplicar);
+}
+(function(){
+  jrSinAutocompletar(document.body);
+  new MutationObserver(function(muts){
+    muts.forEach(function(m){ m.addedNodes.forEach(jrSinAutocompletar); });
+  }).observe(document.body, { childList: true, subtree: true });
+})();
+
 licArrancar();
 
 // ==========================================================================================
@@ -2793,10 +2792,6 @@ function volverAtras(){
   volverLista();
 }
 function volverLista(){ state.vista="lista"; render(); }
-function abrirEnlaceExterno(){
-  _saliendoAAppExterna = true;
-  setTimeout(function(){ _saliendoAAppExterna = false; }, 1500);
-}
 function jrGuardiaAtras(){ try{ history.pushState({ jr: "guardia", n: 1 }, ""); }catch(e){} }
 function jrReponerGuardias(){
   try{
@@ -2811,7 +2806,7 @@ function jrQuitarAvisoSalir(){ const x = document.getElementById("jr-aviso-salir
 function jrArmarGuardia(ev){
   if(ev && ev.isTrusted === false) return;      // los clics que hace la propia app no cuentan como toque del usuario
   // Si estaba esperando el segundo "atrás" y el usuario toca la pantalla, se queda: vuelve la protección.
-  if(_esperandoSalida){ _esperandoSalida = false; _saliendoAAppExterna = false; jrQuitarAvisoSalir(); }
+  if(_esperandoSalida){ _esperandoSalida = false; jrQuitarAvisoSalir(); }
   jrReponerGuardias();
 }
 function jrAtrasEnApp(){
@@ -2847,7 +2842,6 @@ function recargarApp(){
   ind.classList.add("mostrando");
   ind.innerHTML = `<span class="spin"></span> Actualizando…`;
   guardarNav();
-  _recargaIntencional = true;
   setTimeout(function(){ location.reload(); }, 200);
 }
 // La versión nueva NO se usa hasta que tocas "Actualizar": se le pide al sw.js que la active
@@ -4453,8 +4447,8 @@ function viewDetallePrestamo(){
       <p style="font-weight:700;margin:0 0 4px;">Enviar Recordatorios</p>
       <p class="hint" style="color:#B0392F;margin:0 0 6px;">${atraso>0 ? `Cuota vencida (${atraso} día${atraso===1?"":"s"} · ${nVenc} cuota${nVenc===1?"":"s"})${pendienteRecordatorio.proxima ? ` + cuota que vence ${pendienteRecordatorio.proxima.diasFaltan===0?"hoy":"mañana"}` : ""}` : (diasFaltan===0 ? "Por cobrar hoy" : "Por cobrar mañana")}</p>
       ${(waRec||smsRec) ? `<div class="flexrow">
-        ${waRec?`<a class="btn btn-outline" style="text-decoration:none;text-align:center;" href="${waRec}" target="_blank" rel="noopener" onclick="abrirEnlaceExterno()">Enviar WhatsApp</a>`:""}
-        ${smsRec?`<a class="btn btn-outline" style="text-decoration:none;text-align:center;" href="${smsRec}" target="_blank" rel="noopener" onclick="abrirEnlaceExterno()">Enviar SMS</a>`:""}
+        ${waRec?`<a class="btn btn-outline" style="text-decoration:none;text-align:center;" href="${waRec}" target="_blank" rel="noopener">Enviar WhatsApp</a>`:""}
+        ${smsRec?`<a class="btn btn-outline" style="text-decoration:none;text-align:center;" href="${smsRec}" target="_blank" rel="noopener">Enviar SMS</a>`:""}
       </div>` : `<p class="hint" style="margin:0;">Este cliente no tiene celular registrado — agrégalo en su ficha para poder enviarle recordatorio.</p>`}
     </div>` : ""}
     ${r.estado==="Activo" ? `
@@ -5146,7 +5140,7 @@ function viewColaRecordatorio(){
     <div class="card" style="margin-bottom:16px;">
       <p class="name" style="margin:0 0 4px;">${actual.nombre}</p>
       <p class="sub" style="margin:0 0 14px;">${actual.codigo} · ${actual.cuota}</p>
-      <a class="btn btn-gold" style="text-decoration:none;display:block;text-align:center;box-sizing:border-box;" href="${actual.link}" target="_blank" rel="noopener" onclick="abrirEnlaceExterno(); setTimeout(marcarEnviadoYSiguiente,400)">Abrir WhatsApp y enviar</a>
+      <a class="btn btn-gold" style="text-decoration:none;display:block;text-align:center;box-sizing:border-box;" href="${actual.link}" target="_blank" rel="noopener" onclick="setTimeout(marcarEnviadoYSiguiente,400)">Abrir WhatsApp y enviar</a>
     </div>
     <div class="flexrow">
       <button class="btn btn-outline" onclick="omitirEnvioActual()">Omitir este</button>
@@ -5163,7 +5157,6 @@ function _waIntentPara(url, paquete){
 function waElegir(paquete){
   const p = _waPend; _waPend = null; jrCerrarModal();
   if(!p || !paquete) return;
-  abrirEnlaceExterno();
   window.location.href = _waIntentPara(p.url, paquete);
   if(p.cola) setTimeout(marcarEnviadoYSiguiente, 400);
 }
