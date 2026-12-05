@@ -1034,12 +1034,6 @@
   .bq-tit{color:#F3F0E8;font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;margin:0 0 18px;}
   .bq-tarjeta .input-clave-bloqueo{background:transparent !important;border:none !important;border-bottom:1.5px solid rgba(201,151,62,.75) !important;border-radius:0 !important;box-shadow:none !important;padding:10px 4px !important;}
   .bq-tarjeta .input-clave-bloqueo:focus{outline:none;border-bottom-color:#E3B564 !important;}
-  .bq-puntos{position:relative;display:flex;justify-content:center;gap:15px;margin:4px 0 14px;padding:10px 0;cursor:text;}
-  .bq-punto{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(243,240,232,.55);box-sizing:border-box;transition:background .12s,border-color .12s,transform .12s;}
-  .bq-punto.lleno{background:#C9973E;border-color:#C9973E;transform:scale(1.08);}
-  .bq-puntos .input-clave-bloqueo{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;opacity:0 !important;border:none !important;padding:0 !important;}
-  .bq-puntos.mal .bq-punto{border-color:#FF9C9C;background:#FF9C9C;animation:bq-sacudir .35s;}
-  @keyframes bq-sacudir{20%{transform:translateX(-6px);}40%{transform:translateX(6px);}60%{transform:translateX(-4px);}80%{transform:translateX(4px);}}
   .bq-esperando{position:relative;margin:6px 0 0;color:rgba(243,240,232,.8);font-size:14px;letter-spacing:.02em;}
   .bq-tarjeta .bq-link{text-decoration:none;opacity:.85;}
   .bq-tarjeta .input-clave-bloqueo{text-align:center !important;color:#F3F0E8 !important;-webkit-text-fill-color:#F3F0E8;caret-color:#E3B564;color-scheme:dark;}
@@ -1047,6 +1041,10 @@
   .bq-tarjeta input:-webkit-autofill,.bq-tarjeta input:-webkit-autofill:focus{-webkit-text-fill-color:#F3F0E8 !important;box-shadow:0 0 0 1000px #16223E inset !important;transition:background-color 99999s;}
   .bq-tarjeta .bq-link{font-size:15px;margin-top:20px;padding:6px 0;}
   .bq-tarjeta .bq-ok + .bq-link{margin-top:28px;}
+
+  /* ===== 1.42.5: campo de clave de ingreso igual al de crear clave ===== */
+  #claveInicio:not(:placeholder-shown),#claveAjustes:not(:placeholder-shown){font-size:20px;letter-spacing:.25em;}
+  #jr-velo{transition:opacity .18s ease;}
 </style>
 </head>
 <body>
@@ -1310,8 +1308,16 @@ const JR_REBLOQUEO_MS = 60 * 1000;
   ["pointerdown","touchstart","touchmove","keydown","input","change","wheel","scroll"].forEach(function(ev){
     document.addEventListener(ev, function(){ ultimoToque = Date.now(); }, { capture: true, passive: true });
   });
+  let ultimoTic = Date.now();
   setInterval(function(){
-    if(!desbloqueado || document.visibilityState === "hidden" || Date.now() - ultimoToque <= JR_REBLOQUEO_MS) return;
+    const ahora = Date.now();
+    // Si pasó mucho entre un aviso y otro, la app estuvo detenida (otra app, pantalla apagada). Al volver, este aviso
+    // puede llegar ANTES que el de "visibilitychange" y contaría ese tiempo fuera como "sin tocar": se bloqueaba antes
+    // del minuto. El tiempo real fuera de la app lo controla "jr_oculto_ts".
+    const detenida = ahora - ultimoTic > 5000;
+    ultimoTic = ahora;
+    if(detenida){ ultimoToque = ahora; return; }
+    if(!desbloqueado || document.visibilityState === "hidden" || ahora - ultimoToque <= JR_REBLOQUEO_MS) return;
     bloquear();
     jrCerrarModal();
     state._huellaYaIntentada = false;
@@ -1321,12 +1327,21 @@ const JR_REBLOQUEO_MS = 60 * 1000;
   bloquearSiToca();
   // Al salir de la app se tapa la pantalla, para que al regresar no se vea lo que había antes de
   // decidir si toca pedir el ingreso.
+  let temporizadorVelo = 0;
   function ponerVelo(){
-    if(!desbloqueado || !document.body || document.getElementById("jr-velo")) return;
+    clearTimeout(temporizadorVelo);
+    const ya = document.getElementById("jr-velo");
+    if(ya){ ya.style.opacity = "1"; return; }
+    if(!desbloqueado || !document.body) return;
     const v = document.createElement("div"); v.id = "jr-velo"; v.textContent = "JR";
     document.body.appendChild(v);
   }
-  function quitarVelo(){ const v = document.getElementById("jr-velo"); if(v) v.remove(); }
+  // Se quita con un desvanecido corto para que no se note el salto al volver.
+  function quitarVelo(){
+    const v = document.getElementById("jr-velo"); if(!v) return;
+    v.style.opacity = "0";
+    temporizadorVelo = setTimeout(function(){ v.remove(); }, 200);
+  }
   document.addEventListener("visibilitychange", function(){
     if(document.visibilityState !== "hidden") ultimoToque = Date.now();
     try{
@@ -1374,7 +1389,7 @@ window.addEventListener("resize", autoTextareasMensajes);
 const PLANTILLA_RECORDATORIO_DEFECTO = "Hola {nombre}, su préstamo {codigo} tiene {cuotas} vencida(s) desde el {fecha} ({dias} de atraso), por un total de {monto}{detalleProxima}. Le agradecemos ponerse al día lo antes posible. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.42.4";
+const JR_VERSION = "1.42.7";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -1394,8 +1409,8 @@ const AJ_SVG = {
 const AJ_GRUPOS = [
   { k:"ajg-general", t:"General", d:"Negocio, apariencia, letra, zona horaria y moneda", i:"general", c:"59,111,176",
     ids:["sec-nombre-negocio","sec-apariencia","sec-letra","sec-estilo-ajustes","sec-zona","sec-moneda"] },
-  { k:"ajg-cobros", t:"Cobros y préstamos", d:"Mora, plazo, modificaciones y reportes", i:"cobros", c:"63,138,94",
-    ids:["sec-mora","sec-plazo","sec-umbral","sec-reportes"] },
+  { k:"ajg-cobros", t:"Cobros y préstamos", d:"Mora, plazo, abono a capital, modificaciones y reportes", i:"cobros", c:"63,138,94",
+    ids:["sec-mora","sec-plazo","sec-abono-capital","sec-umbral","sec-reportes"] },
   { k:"ajg-recibos", t:"Recibos y mensajes", d:"Recibo, WhatsApp, mis cuentas y mensajes de cobro", i:"recibos", c:"184,149,82",
     ids:["sec-recibo","sec-whatsapp","sec-cuentas","sec-msg-recordatorio","sec-msg-pendiente"] },
   { k:"ajg-datos", t:"Datos y nube", d:"Sincronizar y respaldo", i:"datos", c:"47,143,163",
@@ -2129,13 +2144,7 @@ function renderBloqueo(){
   // Pantalla de ingreso: siempre aparece al abrir. Orden: logo, saludo + fecha, botón "Ingresar" y,
   // si hay clave, el enlace "¿Olvidaste tu clave?". Sin clave, "Ingresar" entra directo. Con huella se
   // pide la huella; si no, la clave en una tarjeta flotante (ver entrarBloqueo).
-  const campoClave = (function(){
-    const campo = `<input id="claveInicio" type="password" inputmode="${modoClave()}" placeholder="••••" class="input-clave-bloqueo" style="width:100%;text-align:center;font-size:20px;letter-spacing:7px;padding:11px;border:1px solid rgba(255,255,255,.3);border-radius:12px;box-sizing:border-box;background:rgba(255,255,255,.08);color:#fff;transition:border-color .15s, box-shadow .15s;">`;
-    const n = Number(state.config.pinLargo) || 0;
-    if(!(state.config.pinNumerico && n >= 4 && n <= 8)) return campo;
-    // Clave numérica de largo conocido: círculos que se llenan al escribir (el campo real queda encima, invisible).
-    return `<div class="bq-puntos${state._errorClave ? " mal" : ""}" id="bqPuntos" onclick="document.getElementById('claveInicio').focus()">${'<i class="bq-punto"></i>'.repeat(n)}${campo}</div>`;
-  })();
+  const campoClave = `<input id="claveInicio" type="password" inputmode="${modoClave()}" placeholder="Clave" autocomplete="off" class="input-clave-bloqueo bq-campo">`;
   let tarjeta = "";
   if(modo === "elegir"){
     tarjeta = bqTarjeta(`
@@ -2187,7 +2196,6 @@ function renderBloqueo(){
     // Se verifica sola al completar los mismos caracteres que tiene la clave guardada;
     // con Enter también (útil en contraseñas con letras).
     inp.addEventListener("input", ()=>{
-      document.querySelectorAll("#bqPuntos .bq-punto").forEach((d,i)=>{ d.classList.toggle("lleno", i < inp.value.length); });
       const largoClave = Number(state.config.pinLargo) || 0;
       if(largoClave>0 && inp.value.length===largoClave) verificarClaveInicio();
     });
@@ -2398,13 +2406,12 @@ function viewAjustesClave(){
       </span>
       Ajustes protegidos
     </p>
-    <div class="jr-splash-sub" style="position:relative;width:100%;max-width:230px;">
-      ${tieneHuella ? `<button type="button" class="btn btn-outline" style="width:100%;margin-bottom:16px;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3);color:#fff;" onclick="usarHuellaAjustes()">👆 Usar huella / Face ID</button>
-      <div style="height:1px;background:rgba(255,255,255,.15);margin:0 0 16px;"></div>` : ""}
-      <p style="text-align:center;margin:0 0 12px;color:${GOLD};font-size:15px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;">Ingrese clave</p>
-      <input id="claveAjustes" type="password" inputmode="${modoClave()}" placeholder="••••" class="input-clave-bloqueo" style="width:100%;text-align:center;font-size:20px;letter-spacing:7px;padding:11px;border:1px solid rgba(255,255,255,.3);border-radius:12px;box-sizing:border-box;background:rgba(255,255,255,.08);color:#fff;transition:border-color .15s, box-shadow .15s;" onkeydown="if(event.key==='Enter') verificarClaveAjustes();" oninput="const l=String(state.config.pin||'').length; if(l>0 && this.value.length===l) verificarClaveAjustes();">
-      ${state._errorClaveAjustes ? `<p style="color:#FFC2C2;font-size:13px;margin:10px 0 0;text-align:center;">Clave incorrecta.</p>` : ""}
-      <button type="button" onclick="olvideMiClave()" style="display:block;width:100%;background:none;border:none;color:rgba(255,255,255,.7);text-decoration:underline;font-size:12.5px;margin-top:18px;cursor:pointer;">¿Olvidaste tu clave?</button>
+    <div class="jr-splash-sub bq-tarjeta" style="position:relative;width:100%;text-align:center;">
+      <p class="bq-tit">Ingrese clave</p>
+      <input id="claveAjustes" type="password" inputmode="${modoClave()}" placeholder="Clave" autocomplete="off" class="input-clave-bloqueo bq-campo" onkeydown="if(event.key==='Enter') verificarClaveAjustes();" oninput="const l=String(state.config.pin||'').length; if(l>0 && this.value.length===l) verificarClaveAjustes();">
+      ${state._errorClaveAjustes ? `<p class="bq-error">Clave incorrecta.</p>` : ""}
+      ${tieneHuella ? `<button type="button" class="bq-link" onclick="usarHuellaAjustes()">Usar huella o Face ID</button>` : ""}
+      <button type="button" class="bq-link" onclick="olvideMiClave()">¿Olvidaste tu clave?</button>
     </div>
   </div>`;
 }
@@ -3637,7 +3644,7 @@ function generarTablaDinamicaBase(p){
     let cred = 0;
     for(let q=idxAj; q<ajustes.length && ajustes[q].despuesDeFila===i; q++){
       const aq = ajustes[q]; if(!aq.prorrata) continue;
-      cred += (Number(aq.monto)||0)*tasa*fraccionPeriodoDespues(aq.fecha, fechaCuota(i), i>1 ? fechaCuota(i-1) : p.fechaInicio);
+      cred += (Number(aq.monto)||0)*tasa*(aq.completo ? 1 : fraccionPeriodoDespues(aq.fecha, fechaCuota(i), i>1 ? fechaCuota(i-1) : p.fechaInicio));
     }
     cred = round2(cred);
     let interes, abonoProgramado;
@@ -5193,6 +5200,23 @@ function waElegir(paquete){
 // ==========================================================================================
 // 14. Pagos, abonos y liquidación
 // ==========================================================================================
+// Fila de la tabla donde se anota un abono a capital (despuesDeFila).
+// "Desde la cuota siguiente" (simple): el abono baja el interés desde la próxima cuota que todavía no llegó a su fecha
+// ni está pagada; si ya se pagaron cuotas por adelantado, desde la primera que sigue. Así la línea del abono queda en
+// orden de fecha, entre la última cuota ya cumplida y la siguiente.
+// "Por días": el abono cae en el período de su fecha y ese período baja por los días restantes (nunca en una cuota ya pagada).
+// Sistema Americano (cuotas en cero) cuenta siempre por fecha.
+function filaParaAbonoCapital(p, rAb, fecha){
+  const n = rAb.tabla.length, ph = rAb.pagosHechos||0, hoy = hoyISO();
+  if(state.config.abonoPorDias !== true && p.metodo !== METODOS[4]){
+    let fila = rAb.tabla.filter(function(f){ return f.fecha <= fecha; }).length;
+    if(fecha >= hoy) fila = Math.max(fila, ph);
+    return Math.min(n, fila);   // 0 = abono anterior a la primera cuota (el motor lo trata con "completo")
+  }
+  let fila = Math.min(n, rAb.tabla.filter(function(f){ return f.fecha < fecha; }).length + 1);
+  if(fecha >= hoy && !(fila <= ph && rAb.tabla[fila-1] && rAb.tabla[fila-1].fecha === fecha)) fila = Math.min(n, Math.max(fila, ph + 1));
+  return fila;
+}
 function registrarPago(id){
   const p = state.prestamos.find(x=>x.id===id);
   const r = resumen(p);
@@ -5239,6 +5263,7 @@ function registrarPago(id){
     pagoCuota.interes = round2(Math.max(0, Math.min(montoCuota, repartoDespues.interes - repartoAntes.interes)));
     pagoCuota.capital = round2(montoCuota - pagoCuota.interes);
     if(excedente > 0.01){
+      const rDesp = resumen(p);   // con la(s) cuota(s) de este cobro ya contadas como pagadas
       const idAbono = uid();
       // Se enlazan los dos pagos entre sí (misma fecha, mismo cobro) para que el recibo
       // los pueda mostrar juntos como una sola transacción, en vez de dos recibos sueltos.
@@ -5266,7 +5291,7 @@ function registrarPago(id){
         // igual se está aplicando a esa cuota que se está pagando ahora mismo, así que la
         // marca nunca debe ser menor a 1, o si no, apunta a la fila "0" (que no existe, la
         // numeración empieza en 1) y el abono se queda sin aplicarse a ninguna fila.
-        p.ajustesCapital.push({ despuesDeFila: (r.pagosHechos||0) + Math.max(1, pendiente.nVenc), monto: excedente, fecha: fechaPago, pagoId: idAbono, prorrata: state.config.abonoPorDias===true });
+        p.ajustesCapital.push({ despuesDeFila: filaParaAbonoCapital(p, rDesp, fechaPago), monto: excedente, fecha: fechaPago, pagoId: idAbono, prorrata: state.config.abonoPorDias===true });
       }
     }
     save(); render();
@@ -5279,7 +5304,10 @@ function registrarPago(id){
       msg += "¡Este préstamo quedó completamente pagado! 🎉";
     } else {
       msg += `Saldo pendiente: ${money(r2.saldoPendiente)}.`;
-      if(r2.abonadoEnCuotaActual>0) msg += `\nLlevas abonado ${money(r2.abonadoEnCuotaActual)} de la próxima cuota (falta ${money(r2.faltaEnCuotaActual)}).`;
+      // Lo que se abonó a capital en este cobro no es "abonado de la próxima cuota": se descuenta del aviso.
+      const abonoCapEnFila = (p.ajustesCapital||[]).filter(function(a){ return !a.soloCapital && a.despuesDeFila > r2.pagosHechos; }).reduce(function(t,a){ return t+(Number(a.monto)||0); }, 0);
+      const abonadoReal = Math.max(0, r2.abonadoEnCuotaActual - abonoCapEnFila);
+      if(abonadoReal>0.01) msg += `\nLlevas abonado ${money(abonadoReal)} de la próxima cuota (falta ${money(r2.faltaEnCuotaActual)}).`;
       if(r2.proximaFecha) msg += `\nPróxima cuota: ${fmtDate(r2.proximaFecha)}.`;
     }
     mostrarAlerta(msg);
@@ -5364,9 +5392,11 @@ function registrarAbonoCapital(id){
         // El abono cae en la cuota del período en que se hizo (según su FECHA, no según cómo está el
         // préstamo hoy) y el interés de ese período se prorratea por días. Si es de hoy, nunca antes de
         // las cuotas ya pagadas por adelantado.
-        let filaAbono = Math.min(rAb.tabla.length, rAb.tabla.filter(function(f){ return f.fecha < fecha; }).length + 1);
-        if(fecha >= hoyISO() && !(filaAbono <= (rAb.pagosHechos||0) && rAb.tabla[filaAbono-1] && rAb.tabla[filaAbono-1].fecha === fecha)) filaAbono = Math.min(rAb.tabla.length, Math.max(filaAbono, (rAb.pagosHechos||0) + 1));
-        p.ajustesCapital.push({ despuesDeFila: filaAbono, monto:aCap, fecha, pagoId: idAbono, soloCapital:true, prorrata: state.config.abonoPorDias===true });
+        const filaAbono = filaParaAbonoCapital(p, rAb, fecha);
+        // Abono anterior a la primera cuota (modo simple): no existe "fila 0" en la tabla; se anota en la fila 1 y se marca
+        // "completo" para que esa primera cuota calcule su interés sobre el capital ya abonado y la línea salga antes de ella.
+        const antesDePrimera = filaAbono < 1;
+        p.ajustesCapital.push({ despuesDeFila: Math.max(1, filaAbono), monto:aCap, fecha, pagoId: idAbono, soloCapital:true, prorrata: state.config.abonoPorDias===true || antesDePrimera, completo: antesDePrimera });
       }
       save(); render();
       const r2 = resumen(p);
@@ -8105,13 +8135,16 @@ function viewAjustes(){
         <option value="no" ${(state.config.contarDiaInicio!==true)?"selected":""}>Estándar bancario (el día del préstamo no cuenta)</option>
       </select>
     </label>
-    <label style="margin-bottom:0;margin-top:12px;"><span>Cómo se calcula el interés de un abono a capital</span>
+  </div>
+  <div class="row-card" style="display:block;" id="sec-abono-capital">
+    <p style="font-weight:600;margin:0 0 4px;">Abono a capital</p>
+    <label style="margin-bottom:0;"><span>Cómo se calcula el interés de un abono a capital</span>
       <select id="f_abonoPorDias" onchange="state.config.abonoPorDias=(this.value==='dias'); save(); render();">
         <option value="sig" ${(state.config.abonoPorDias!==true)?"selected":""}>Desde la cuota siguiente (simple)</option>
         <option value="dias" ${(state.config.abonoPorDias===true)?"selected":""}>Por días (baja desde la fecha del abono)</option>
       </select>
     </label>
-    <p class="hint nota-ayuda" style="margin:6px 0 0;">Vale igual para "Solo abono a capital" y para lo que sobra al pagar una cuota. "Por días" baja el interés de la cuota en curso por los días que quedaban después del abono. Los abonos ya registrados no cambian.</p>
+    <p class="hint nota-ayuda" style="margin:6px 0 0;">Vale igual para "Solo abono a capital" y para lo que sobra al pagar una cuota. "Desde la cuota siguiente" baja el interés desde la próxima cuota que todavía no llegó a su fecha. "Por días" baja el interés de la cuota en curso por los días que quedaban después del abono. Los abonos ya registrados no cambian.</p>
   </div>
   <div class="row-card" style="display:block;" id="sec-clave">
     ${htmlSeguridad()}
@@ -8898,12 +8931,14 @@ function licQuitarPantalla(){
 }
 function licPedirClave(mensajeError){
   licPantalla(`
-<div style="font-size:40px;margin-bottom:6px;">🔒</div>
-<h2 style="color:#fff;margin:0 0 6px;font-size:18px;">Licencia requerida</h2>
-<p style="color:#B9C2D6;font-size:13px;margin:0 0 16px;max-width:280px;">Ingresa la clave de licencia para usar esta app en este dispositivo.</p>
-${mensajeError ? `<p style="color:#F3A0A0;font-size:13px;margin:0 0 10px;max-width:280px;">${mensajeError}</p>` : ""}
-<input id="licClaveInput" type="text" placeholder="Clave de licencia" autocapitalize="off" autocorrect="off" style="width:240px;text-align:center;font-size:16px;padding:12px;border-radius:12px;border:none;margin-bottom:10px;">
-<button id="licEntrarBtn" style="width:240px;padding:12px;border-radius:12px;border:none;background:#C9973E;color:#1B2A4A;font-weight:700;font-size:15px;">Entrar</button>
+<div class="bq-tarjeta" style="width:100%;text-align:center;">
+<div style="font-size:40px;margin-bottom:10px;">🔒</div>
+<p class="bq-tit" style="margin-bottom:6px;">Licencia requerida</p>
+<p class="bq-nota" style="max-width:280px;margin:0 auto 18px;">Ingresa la clave de licencia para usar esta app en este dispositivo.</p>
+${mensajeError ? `<p class="bq-error" style="margin:0 0 10px;">${mensajeError}</p>` : ""}
+<input id="licClaveInput" type="text" placeholder="Clave de licencia" autocapitalize="off" autocorrect="off" autocomplete="off" class="input-clave-bloqueo bq-campo">
+<button id="licEntrarBtn" class="bq-entrar bq-ok" style="margin-top:14px;">Entrar</button>
+</div>
 `);
   const input = document.getElementById("licClaveInput");
   const btn = document.getElementById("licEntrarBtn");
