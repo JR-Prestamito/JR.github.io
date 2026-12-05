@@ -1029,24 +1029,6 @@
   /* ===== 1.42.1: las tarjetas grandes comparten un mismo verde (#00796A) y brillo ===== */
   [data-inicio="verde"] .ini-hero,[data-inicio="verde"] .est-hero,[data-inicio="verde"] .card[style*="1B2A4A"]{background:radial-gradient(circle at 92% 0%,rgba(255,255,255,.14) 0,rgba(255,255,255,0) 55%),#00796A !important;}
   [data-inicio="verde"][data-theme="dark"] .ini-hero,[data-inicio="verde"][data-theme="dark"] .est-hero,[data-inicio="verde"][data-theme="dark"] .card[style*="1B2A4A"]{background:radial-gradient(circle at 92% 0%,rgba(255,255,255,.08) 0,rgba(255,255,255,0) 55%),#00796A !important;}
-  /* ===== 1.42.4: ingreso más limpio (sin caja), puntos de clave y espera de huella ===== */
-  .bq-tarjeta{background:none !important;border:none !important;box-shadow:none !important;padding:4px 0 0 !important;max-width:290px;}
-  .bq-tit{color:#F3F0E8;font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;margin:0 0 18px;}
-  .bq-tarjeta .input-clave-bloqueo{background:transparent !important;border:none !important;border-bottom:1.5px solid rgba(201,151,62,.75) !important;border-radius:0 !important;box-shadow:none !important;padding:10px 4px !important;}
-  .bq-tarjeta .input-clave-bloqueo:focus{outline:none;border-bottom-color:#E3B564 !important;}
-  .bq-puntos{position:relative;display:flex;justify-content:center;gap:15px;margin:4px 0 14px;padding:10px 0;cursor:text;}
-  .bq-punto{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(243,240,232,.55);box-sizing:border-box;transition:background .12s,border-color .12s,transform .12s;}
-  .bq-punto.lleno{background:#C9973E;border-color:#C9973E;transform:scale(1.08);}
-  .bq-puntos .input-clave-bloqueo{position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;opacity:0 !important;border:none !important;padding:0 !important;}
-  .bq-puntos.mal .bq-punto{border-color:#FF9C9C;background:#FF9C9C;animation:bq-sacudir .35s;}
-  @keyframes bq-sacudir{20%{transform:translateX(-6px);}40%{transform:translateX(6px);}60%{transform:translateX(-4px);}80%{transform:translateX(4px);}}
-  .bq-esperando{position:relative;margin:6px 0 0;color:rgba(243,240,232,.8);font-size:14px;letter-spacing:.02em;}
-  .bq-tarjeta .bq-link{text-decoration:none;opacity:.85;}
-  .bq-tarjeta .input-clave-bloqueo{text-align:center !important;color:#F3F0E8 !important;-webkit-text-fill-color:#F3F0E8;caret-color:#E3B564;color-scheme:dark;}
-  .bq-tarjeta .input-clave-bloqueo::placeholder{text-align:center;color:rgba(243,240,232,.45);-webkit-text-fill-color:rgba(243,240,232,.45);}
-  .bq-tarjeta input:-webkit-autofill,.bq-tarjeta input:-webkit-autofill:focus{-webkit-text-fill-color:#F3F0E8 !important;box-shadow:0 0 0 1000px #16223E inset !important;transition:background-color 99999s;}
-  .bq-tarjeta .bq-link{font-size:15px;margin-top:20px;padding:6px 0;}
-  .bq-tarjeta .bq-ok + .bq-link{margin-top:28px;}
 </style>
 </head>
 <body>
@@ -1374,7 +1356,7 @@ window.addEventListener("resize", autoTextareasMensajes);
 const PLANTILLA_RECORDATORIO_DEFECTO = "Hola {nombre}, su préstamo {codigo} tiene {cuotas} vencida(s) desde el {fecha} ({dias} de atraso), por un total de {monto}{detalleProxima}. Le agradecemos ponerse al día lo antes posible. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.42.4";
+const JR_VERSION = "1.42.3";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -2129,13 +2111,6 @@ function renderBloqueo(){
   // Pantalla de ingreso: siempre aparece al abrir. Orden: logo, saludo + fecha, botón "Ingresar" y,
   // si hay clave, el enlace "¿Olvidaste tu clave?". Sin clave, "Ingresar" entra directo. Con huella se
   // pide la huella; si no, la clave en una tarjeta flotante (ver entrarBloqueo).
-  const campoClave = (function(){
-    const campo = `<input id="claveInicio" type="password" inputmode="${modoClave()}" placeholder="••••" class="input-clave-bloqueo" style="width:100%;text-align:center;font-size:20px;letter-spacing:7px;padding:11px;border:1px solid rgba(255,255,255,.3);border-radius:12px;box-sizing:border-box;background:rgba(255,255,255,.08);color:#fff;transition:border-color .15s, box-shadow .15s;">`;
-    const n = Number(state.config.pinLargo) || 0;
-    if(!(state.config.pinNumerico && n >= 4 && n <= 8)) return campo;
-    // Clave numérica de largo conocido: círculos que se llenan al escribir (el campo real queda encima, invisible).
-    return `<div class="bq-puntos${state._errorClave ? " mal" : ""}" id="bqPuntos" onclick="document.getElementById('claveInicio').focus()">${'<i class="bq-punto"></i>'.repeat(n)}${campo}</div>`;
-  })();
   let tarjeta = "";
   if(modo === "elegir"){
     tarjeta = bqTarjeta(`
@@ -2156,7 +2131,7 @@ function renderBloqueo(){
   } else if(state._claveAbierta && tienePin){
     tarjeta = bqTarjeta(`
       <p class="bq-tit">Ingresa tu clave</p>
-      ${campoClave}
+      <input id="claveInicio" type="password" inputmode="${modoClave()}" placeholder="••••" class="input-clave-bloqueo" style="width:100%;text-align:center;font-size:20px;letter-spacing:7px;padding:11px;border:1px solid rgba(255,255,255,.3);border-radius:12px;box-sizing:border-box;background:rgba(255,255,255,.08);color:#fff;transition:border-color .15s, box-shadow .15s;">
       ${error ? `<p class="bq-error">Clave incorrecta.</p>` : ""}
       ${tieneHuella ? `<button type="button" class="bq-link" onclick="entrarBloqueo()">Usar huella o Face ID</button>` : ""}
       <button type="button" class="bq-link" onclick="olvideMiClave()">¿Olvidaste tu clave?</button>
@@ -2168,15 +2143,15 @@ function renderBloqueo(){
     <div class="${arriba ? "bq-arriba" : ""}" style="min-height:100vh;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:${arriba ? "flex-start" : "center"};padding:${arriba ? "64px" : "24px"} 24px ${arriba ? "24px" : "56px"};box-sizing:border-box;background:linear-gradient(160deg, ${NAVY} 0%, #0F1A30 100%);">
       <div style="position:absolute;top:-60px;right:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle, rgba(201,151,62,.35) 0%, rgba(201,151,62,0) 70%);"></div>
       <div style="position:absolute;bottom:-80px;left:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle, rgba(255,255,255,.08) 0%, rgba(255,255,255,0) 70%);"></div>
-      <p class="jr-splash-tag" style="position:absolute;top:24px;left:24px;color:${GOLD};font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:0;text-shadow:0 1px 3px rgba(0,0,0,.3);">Bienvenido a ${NOMBRE_MARCA}</p>
+      <p class="jr-splash-tag" style="position:absolute;top:24px;left:24px;color:${GOLD};font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:0;text-shadow:0 1px 3px rgba(0,0,0,.3);">${NOMBRE_MARCA}</p>
       <div class="bq-logo-wrap" style="position:relative;width:120px;height:120px;display:flex;align-items:center;justify-content:center;margin:0 0 26px;">
         <div class="jr-splash-ring" style="position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(201,151,62,.45);"></div>
         <div class="jr-splash-ring" style="position:absolute;inset:14px;border-radius:50%;border:1px solid rgba(255,255,255,.15);animation-delay:.4s;"></div>
         <div class="jr-splash-logo" style="position:relative;width:82px;height:82px;border-radius:24px;background:linear-gradient(150deg, #E3B564, ${GOLD} 45%, #A8752A);display:flex;align-items:center;justify-content:center;font-weight:800;color:${NAVY};font-size:32px;letter-spacing:-1px;text-shadow:0 1px 0 rgba(255,255,255,.25);box-shadow:0 18px 36px rgba(0,0,0,.4), inset 0 1.5px 0 rgba(255,255,255,.4), inset 0 -8px 16px rgba(0,0,0,.15);border:1px solid rgba(255,255,255,.2);">${SIGLAS_MARCA}</div>
       </div>
       <div class="bq-saludo"><b>${saludoBq.saludo}</b><span>${saludoBq.fecha}</span></div>
-      ${arriba ? "" : (state._huellaEsperando ? `<p class="bq-esperando">Verificando…</p>` : `<button type="button" class="bq-entrar" onclick="entrarBloqueo()">Ingresar</button>`)}
-      ${tienePin && !arriba && !state._huellaEsperando ? `<button type="button" class="bq-link bq-olvide" onclick="olvideMiClave()">¿Olvidaste tu clave?</button>` : ""}
+      ${arriba ? "" : `<button type="button" class="bq-entrar" onclick="entrarBloqueo()">Ingresar</button>`}
+      ${tienePin && !arriba ? `<button type="button" class="bq-link bq-olvide" onclick="olvideMiClave()">¿Olvidaste tu clave?</button>` : ""}
       ${tarjeta}
     </div>`;
   const inp = document.getElementById("claveInicio");
@@ -2187,7 +2162,6 @@ function renderBloqueo(){
     // Se verifica sola al completar los mismos caracteres que tiene la clave guardada;
     // con Enter también (útil en contraseñas con letras).
     inp.addEventListener("input", ()=>{
-      document.querySelectorAll("#bqPuntos .bq-punto").forEach((d,i)=>{ d.classList.toggle("lleno", i < inp.value.length); });
       const largoClave = Number(state.config.pinLargo) || 0;
       if(largoClave>0 && inp.value.length===largoClave) verificarClaveInicio();
     });
@@ -2213,11 +2187,8 @@ async function entrarBloqueo(){
     desbloquearYEntrar();
     return;
   }
-  if(state.config.huellaCredId && (window.__huellaSoportada || window.PublicKeyCredential)){
-    state._huellaEsperando = true;   // mientras sale la huella no se muestra el formulario de clave
-    render();
+  if(state.config.huellaCredId && window.__huellaSoportada){
     const ok = await usarHuella();
-    state._huellaEsperando = false;
     if(ok) return;
   }
   state._claveAbierta = true;
@@ -4467,7 +4438,7 @@ function viewDetallePrestamo(){
     </div></div>
     <div class="grid2">
       <div class="card" style="border:1px solid #e5e1d8;"><p class="lbl">Capital</p><p style="font-size:15px;font-weight:600;margin:0;">${money(p.capital)}</p></div>
-      <div class="card" style="border:1px solid #e5e1d8;"><p class="lbl">Cuota${p.periodo ? " ("+String(p.periodo).toLowerCase()+")" : ""}</p><p style="font-size:15px;font-weight:600;margin:0;">${money(r.tabla[0] ? abonosDirectosDeFila(p, r.tabla[0], true).fila.cuota : r.cuota)}</p></div>
+      <div class="card" style="border:1px solid #e5e1d8;"><p class="lbl">Cuota</p><p style="font-size:15px;font-weight:600;margin:0;">${money(r.tabla[0] ? abonosDirectosDeFila(p, r.tabla[0], true).fila.cuota : r.cuota)}</p></div>
       <div class="card" style="border:1px solid #e5e1d8;"><p class="lbl">Próxima fecha</p><p style="font-size:15px;font-weight:600;margin:0;">${r.proximaFecha?fmtDate(r.proximaFecha):"—"}</p></div>
       <div class="card" style="border:1px solid #e5e1d8;"><p class="lbl">Cuotas pagadas</p><p style="font-size:15px;font-weight:600;margin:0;">${r.pagosHechos}${p.metodo.includes("Indefinido")?"":" / "+(r.totalCuotasOriginal||r.tabla.length)}</p></div>
     </div>
@@ -6151,6 +6122,95 @@ function generarReciboPDF(p, cli, pg, r, numRecibo, contexto, abonoLigado){
     docImg.setLineWidth(0.5); docImg.line(0, Hm-0.25, Wm, Hm-0.25); docImg.line(Wm-0.25, 0, Wm-0.25, Hm);   // abajo y derecha   // borde a los cuatro lados, lo más afuera posible
     return docImg;
   }
+  // Recibo angosto tipo ticket (80mm). El ALTO no es fijo: se mide lo que lleva el recibo y la
+  // hoja se corta a esa medida (más un margen), para que no sobre papel.
+  // El recibo para ENVIAR y el de IMPRIMIR tienen exactamente el mismo tamaño y diseño.
+  const F = 1;                                 // factor de tamaño de letra y de espaciado
+  const W = 80, xL = 7, xR = W - xL, cx = W/2, anchoUtil = xR - xL;
+  const totalPago = (Number(pg.monto)||0) + (Number(pg.mora)||0) + (abonoLigado ? (Number(abonoLigado.monto)||0) : 0);
+  const concepto = conceptoPago(pg) + (abonoLigado ? " + abono a capital" : "");
+
+  // tipos de fila: "n" dato normal · "b" monto principal (negrita) · "s" desglose (chico, gris,
+  // cursiva y con sangría, para que se note que es parte de la cuota y NO un cobro aparte)
+  const dRec = datosRecibo({ p, cli, pg, abonoLigado, numRecibo });
+  const filas = [
+    ["n","Recibo No.", dRec.numero],
+    ["n","Fecha", dRec.fecha + (dRec.hora ? "  " + dRec.hora : "")],
+    ["n","Préstamo No.", dRec.prestamo]
+  ];
+  dRec.principales.forEach(x=>filas.push(["b", x.l.replace(/:$/,""), x.v]));
+  dRec.detalle.forEach(x=>filas.push(["n", x.l, x.v]));
+
+  const modoFirma = state.config.reciboFirma || "automatico";
+  const usarFirma = modoFirma==="firma" || (modoFirma==="automatico" && contexto==="imprimir");
+  const usarSinFirma = modoFirma==="sinfirma" || (modoFirma==="automatico" && contexto!=="imprimir");
+
+  // Escribe un texto ajustándolo al ancho disponible: primero le baja la letra (hasta un
+  // mínimo legible) y, si aun así no cabe, lo parte en varias líneas.
+  const textoAjustado = (doc, texto, maxAncho, tamano, minimo) => {
+    let t = tamano; doc.setFontSize(t);
+    while(doc.getTextWidth(texto) > maxAncho && t > minimo){ t -= 0.5; doc.setFontSize(t); }
+    if(doc.getTextWidth(texto) <= maxAncho) return { lineas:[texto], tam:t };
+    return { lineas: doc.splitTextToSize(texto, maxAncho), tam:t };
+  };
+
+  // paraMedir=true: en modo "automático" se mide como si llevara la línea de firma (la versión
+  // más alta), para que la hoja de ENVIAR y la de IMPRIMIR tengan exactamente el mismo alto.
+  const dibujar = (doc, paraMedir) => {
+    const conFirma = usarFirma || (paraMedir && modoFirma==="automatico");
+    const conNota = usarSinFirma && !conFirma;
+    let y = 9 * F;
+    doc.setFont("helvetica","bold"); doc.setTextColor(20);
+    const tit = textoAjustado(doc, nombreApp().toUpperCase(), anchoUtil, 12*F, 8);
+    doc.text(tit.lineas, cx, y, {align:"center"}); y += 4.5*F + (tit.lineas.length-1)*4*F;
+    doc.setFont("helvetica","normal"); doc.setFontSize(7.5*F); doc.setTextColor(120);
+    doc.text("RECIBO DE PAGO", cx, y, {align:"center"}); doc.setTextColor(20); y += 3.5*F;
+    doc.setDrawColor(190); doc.line(xL, y, xR, y); y += 5*F;
+
+    filas.forEach(([tipo, label, valor])=>{
+      const esSub = tipo==="s", esB = tipo==="b";
+      const sangria = esSub ? 4*F : 0;
+      const tamLabel = (esSub ? 7.5 : 8.5) * F;
+      doc.setFont("helvetica", esSub ? "italic" : "normal");
+      doc.setFontSize(tamLabel);
+      doc.setTextColor(esSub ? 110 : 20);
+      const anchoLabel = doc.getTextWidth(label);
+      doc.text(label, xL + sangria, y);
+      doc.setFont("helvetica", esB ? "bold" : (esSub ? "italic" : "normal"));
+      const v = textoAjustado(doc, String(valor), anchoUtil - sangria - anchoLabel - 2.5, tamLabel, tamLabel*0.85);
+      doc.text(v.lineas[0], xR, y, {align:"right"});
+      for(let i=1;i<v.lineas.length;i++){ y += 3.4*F; doc.text(v.lineas[i], xR, y, {align:"right"}); }
+      y += (esSub ? 4 : 5) * F;
+    });
+    doc.setFont("helvetica","normal"); doc.setTextColor(20);
+    doc.setDrawColor(190); doc.line(xL, y-1.5*F, xR, y-1.5*F); y += 4*F;
+
+    y += 2*F;
+    doc.setFontSize(8*F); doc.text("Gracias por su pago.", cx, y, {align:"center"});
+    if(conFirma){
+      y += 13;
+      doc.setDrawColor(120); doc.line(xL+6, y, xR-6, y);
+      y += 4; doc.setFontSize(7.5); doc.setTextColor(110);
+      doc.text("Firma de quien recibe el pago", cx, y, {align:"center"});
+      doc.setTextColor(20);
+    } else if(conNota){
+      y += 5*F; doc.setFontSize(7.5*F); doc.setTextColor(110);
+      doc.text("Recibo válido sin firma.", cx, y, {align:"center"});
+      doc.setTextColor(20);
+    }
+    return y;
+  };
+
+  // 1ª pasada: se dibuja en una hoja alta de prueba solo para medir hasta dónde llega el
+  // contenido. 2ª pasada: se crea la hoja real con esa altura + margen inferior y se dibuja.
+  const medida = new jsPDF({unit:"mm", format:[W, 500]});
+  const yFinal = dibujar(medida, true);
+  const H = Math.max(75, Math.ceil(yFinal + 9));
+  const doc = new jsPDF({unit:"mm", format:[W, H]});
+  dibujarMarcaAgua(doc, "PAGADO", W, H, 26);
+  dibujar(doc);
+  doc.setDrawColor(154,116,64); doc.setLineWidth(0.25); doc.rect(0.8, 0.8, W-1.6, H-1.6);
+  return doc;
 }
 
 // ==========================================================================================
@@ -8918,6 +8978,7 @@ ${mensajeError ? `<p style="color:#F3A0A0;font-size:13px;margin:0 0 10px;max-wid
       localStorage.setItem("jrp_licencia_ok_ts", String(Date.now()));
       licQuitarPantalla();
       render();
+      if(typeof autoSincronizarAlAbrir === "function") autoSincronizarAlAbrir();
     } else {
       btn.disabled = false; btn.textContent = "Entrar";
       licPedirClave(r.motivo);
@@ -8935,6 +8996,7 @@ async function licArrancar(){
     localStorage.setItem("jrp_licencia_ok_ts", String(Date.now()));
     licQuitarPantalla();
     render();
+    if(typeof autoSincronizarAlAbrir === "function") autoSincronizarAlAbrir();
     return;
   }
   if(r.red){
