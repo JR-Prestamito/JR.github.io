@@ -813,6 +813,24 @@
   [data-inicio="verde"][data-theme="dark"] .chip-var{color:#80CBC4;background:rgba(128,203,196,.12);border-color:rgba(128,203,196,.40);}
   [data-inicio="verde"] .chips-det > summary{color:#00796A;}
   [data-inicio="verde"][data-theme="dark"] .chips-det > summary{color:#80CBC4;}
+  /* Desplegable de bancos del cliente: se marcan uno por uno, o "Todas las cuentas" arriba; el color sigue el estilo elegido */
+  .bco-det{border:1px solid #E5E1D8;border-radius:12px;background:#FBF9F4;margin:0 0 12px;}
+  [data-theme="dark"] .bco-det{background:#1B212C;border-color:rgba(255,255,255,.16);}
+  .bco-det[open]>summary span{color:var(--gold);font-weight:600;}
+  .bco-det>summary{cursor:pointer;padding:12px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;-webkit-tap-highlight-color:transparent;}
+  .bco-det>summary::-webkit-details-marker{display:none;}
+  .bco-det>summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);transform:rotate(45deg);margin:-4px 4px 0 8px;}
+  .bco-det[open]>summary::after{transform:rotate(-135deg);margin-top:4px;}
+  .bco-lista{border-top:1px solid #E5E1D8;padding:4px 0;}
+  [data-theme="dark"] .bco-lista{border-top-color:rgba(243,240,232,.12);}
+  .bco-op{display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;font-size:15px;-webkit-tap-highlight-color:transparent;}
+  .bco-op i{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid #b9b3a5;display:flex;align-items:center;justify-content:center;font-style:normal;color:#fff;font-size:14px;line-height:1;}
+  .bco-op.on i{background:var(--gold);border-color:var(--gold);}
+  [data-theme="dark"] .bco-op.on i{color:#12161F;}
+  .bco-op.on i::after{content:"✓";}
+  .bco-op.todas{font-weight:600;border-bottom:1px solid #E5E1D8;}
+  [data-theme="dark"] .bco-op.todas{border-bottom-color:rgba(243,240,232,.12);}
+  .bco-op small{opacity:.65;font-weight:400;}
   /* v25.39: etiquetas de estado con fondo, tarjeta de préstamo más suave y secciones de la lista */
   .badge.b-activo,.badge.b-pagado{background:rgba(0,121,106,.14) !important;color:#00796A;box-shadow:none !important;padding:3px 10px;}
   .badge.b-vencido{background:rgba(176,57,47,.13) !important;color:#B0392F;box-shadow:none !important;padding:3px 10px;}
@@ -1386,7 +1404,7 @@ function fmtFechaSms(dateStr){
 }
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.48.0";
+const JR_VERSION = "1.50.1";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -1412,11 +1430,11 @@ const AJ_GRUPOS = [
     ids:["sec-recibo","sec-whatsapp","sec-cuentas","sec-msg-recordatorio","sec-msg-pendiente","sec-msg-sms-recordatorio","sec-msg-sms-pendiente"] },
   { k:"ajg-datos", t:"Datos y nube", d:"Sincronizar y respaldo", i:"datos", c:"47,143,163",
     ids:["sec-sync","sec-respaldo"] },
-  { k:"ajg-seguridad", t:"Seguridad", d:"Clave de acceso y huella", i:"seguridad", c:"192,86,74",
-    ids:["sec-clave"] }
+  { k:"ajg-seguridad", t:"Seguridad", d:"Clave de acceso, huella e historial de cambios", i:"seguridad", c:"192,86,74",
+    ids:["sec-clave","sec-historial"] }
 ];
 // Dentro de cada grupo de Ajustes, cada tarjeta se ve cerrada (solo el título) y se abre al tocarla.
-const AJ_TITULOS = {"sec-clave":"Clave de acceso","sec-cuentas":"Mis cuentas bancarias","sec-estilo-ajustes":"Estilo de Ajustes"};
+const AJ_TITULOS = {"sec-clave":"Clave de acceso","sec-historial":"Historial de cambios","sec-cuentas":"Mis cuentas bancarias","sec-estilo-ajustes":"Estilo de Ajustes"};
 // ===== Estadísticas (v17: pantalla profesional) =====
 const MESES_ABR = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 const MESES_LARGO = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -1880,7 +1898,7 @@ function mostrarPrompt(mensaje, cb, opciones){
     <div class="jr-modal-overlay">
       <div class="jr-modal-card">
         <p class="jr-modal-msg">${jrEscapeHtml(mensaje)}</p>
-        <input id="jr-modal-input" type="${opciones.tipo||"text"}" value="${jrEscapeHtml(opciones.valorInicial||"")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid #E5E1D8;margin-bottom:14px;font-size:15px;box-sizing:border-box;" onkeydown="if(event.key==='Enter'){ event.preventDefault(); jrModalOk(); }">
+        <input id="jr-modal-input" type="${opciones.tipo||"text"}"${opciones.teclado ? ` inputmode="${opciones.teclado}"` : ""} value="${jrEscapeHtml(opciones.valorInicial||"")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid #E5E1D8;margin-bottom:14px;font-size:15px;box-sizing:border-box;" onkeydown="if(event.key==='Enter'){ event.preventDefault(); jrModalOk(); }">
         <div class="flexrow">
           <button class="btn btn-outline" onclick="jrModalCancel()">${jrEscapeHtml(opciones.textoCancelar||"Cancelar")}</button>
           <button class="btn btn-gold" onclick="jrModalOk()">${jrEscapeHtml(opciones.textoAceptar||"Aceptar")}</button>
@@ -1902,7 +1920,7 @@ function confirmarConClave(mensaje, cb, opciones){
       if(valor === null){ if(cb) cb(false); return; }
       if(jrCoincide(valor, state.config.pin)){ if(cb) cb(true); }
       else{ mostrarAlerta("Clave incorrecta. No se realizó la acción."); if(cb) cb(false); }
-    }, { tipo:"password", textoAceptar:"Confirmar" });
+    }, { tipo:"password", teclado: modoClave(), textoAceptar:"Confirmar" });
   }, opciones);
 }
 
@@ -2331,7 +2349,7 @@ function pedirClaveActual(cb){
     if(v === null) return;
     if(jrCoincide(String(v).trim(), state.config.pin)) cb();
     else mostrarAlerta("Clave incorrecta.");
-  }, { tipo:"password", textoAceptar:"Continuar" });
+  }, { tipo:"password", teclado: modoClave(), textoAceptar:"Continuar" });
 }
 function segAbrirForm(tipo){ pedirClaveActual(function(){ state._segForm = tipo; render(); }); }
 function segCerrarForm(){ state._segForm = null; render(); }
@@ -2533,6 +2551,7 @@ document.documentElement.setAttribute("data-inicio", state.config.estiloInicio =
   // todo, no quedar con el scroll que traía la pantalla anterior.
   const claveVista = `${state.tab}|${state.vista}|${state.vista==="lista" ? "" : (state.seleccionId||"")}`;
   const mismaVista = window._claveVistaAnterior === claveVista;
+  if(!mismaVista && window._claveVistaAnterior !== undefined && state.tab === "clientes" && state.vista === "nuevo") jrOlvidarBancoAbierto();
   // Memoria de posición: al salir de una pantalla se guarda dónde ibas, para devolverte ahí
   // cuando regreses a la lista de esa misma sección (ej. Pagos → un recibo → Volver).
   window._scrollMem = window._scrollMem || {};
@@ -3187,8 +3206,7 @@ function viewNuevoCliente(){
     <label><span>Celular</span><input id="f_celular" placeholder="9999-9999 (8 dígitos)" value="${ed?ed.celular||"":""}"></label>
     <label><span>Cédula</span><input id="f_cedula" placeholder="0000-0000-00000 (13 dígitos)" value="${ed?ed.cedula||"":""}"></label>
     <label><span>Dirección</span><input id="f_direccion" value="${ed?ed.direccion||"":""}"></label>
-    <label><span>Banco que usa (opcional)</span><input id="f_banco" list="lista-bancos" placeholder="Ej. Atlántida (si usa varios, sepáralos con coma)" value="${ed?jrEscapeHtml(ed.banco||""):""}"></label>
-    <datalist id="lista-bancos">${[...new Set((state.config.cuentasBancarias||[]).map(function(c){ return String(c.banco||"").trim(); }).filter(Boolean))].map(function(b){ return `<option value="${jrEscapeHtml(b)}">`; }).join("")}</datalist>
+    ${jrBancoSelectorHtml(ed ? (ed.banco||"") : "")}
     <div class="flexrow" style="margin-top:16px;">
       <button class="btn btn-outline" onclick="state.clienteEditId=null; state.vista='lista'; render()">Cancelar</button>
       <button class="btn btn-gold" onclick="guardarCliente()">${ed?"Guardar cambios":"Guardar cliente"}</button>
@@ -3241,6 +3259,7 @@ function guardarCliente(){
   }
   state.vista = "lista";
   state.clienteEditId = null;
+  jrOlvidarBancoAbierto();
   save(); render();
 }
 function eliminarCliente(id){
@@ -4180,11 +4199,129 @@ function cambiarPaginaAmortizacion(delta){ state.paginaAmortizacion = Math.max(0
 function prestamoTienePagos(p){
   return !!p && ((p.pagos||[]).length > 0 || (Number(pagosPreviosDe(p))||0) > 0);
 }
+// ---------- Corrección con clave de un préstamo con pagos + historial de cambios ----------
+// Con pagos registrados, las condiciones del préstamo están bloqueadas (ver prestamoTienePagos). Para cambios
+// reales se usa Refinanciar; para un error de captura existe "Corregir con clave", que deja anotado qué se
+// cambió (antes y después) en el historial de cambios.
+function jrBitacora(tipo, p, detalle, cambios){
+  try{
+    const b = state.config.bitacora = state.config.bitacora || [];
+    b.unshift({ f: new Date().toISOString(), t: tipo, i: p ? p.id : "", c: p ? p.codigo : "", d: detalle || "", x: cambios || null });
+    if(b.length > 300) b.length = 300;
+  }catch(e){}
+}
+function jrBitacoraItemHtml(e){
+  const dt = new Date(e.f);
+  const _meses = ["ene","feb","mar","abr","may","jun","jul","ago","sept","oct","nov","dic"];
+  // Fecha corta ("12 dic 2026") + hora; todo junto y sin partirse en dos líneas (si no cabe, pasa entero a la siguiente).
+  const fs = isNaN(dt) ? "" : dt.getDate() + " " + _meses[dt.getMonth()] + " " + dt.getFullYear() + " " + dt.toLocaleTimeString("es-HN", {hour:"2-digit", minute:"2-digit"}).replace(/\s/g, "\u00a0");
+  const etiqueta = e.t==="correccion" ? "Corrección" : e.t==="pago_eliminado" ? "Pago eliminado" : "Préstamo eliminado";
+  const det = (e.x && e.x.length)
+    ? e.x.map(function(c){ return jrEscapeHtml(c.n) + ": " + jrEscapeHtml(c.a) + " → " + jrEscapeHtml(c.d); }).join("<br>")
+    : jrEscapeHtml(e.d || "");
+  return `<div style="padding:8px 0;border-top:1px solid #e5e1d8;font-size:13px;"><b>${etiqueta}</b> · ${jrEscapeHtml(e.c || "")} <span style="opacity:.65;white-space:nowrap;">· ${fs}</span><br>${det}</div>`;
+}
+function jrHistorialGlobalHtml(){
+  const lista = (state.config.bitacora || []).slice(0, 50);
+  return `<p style="font-weight:600;margin:0 0 4px;">Historial de cambios</p>
+    <p class="hint" style="margin:0 0 8px;">Se anotan las correcciones de préstamos con pagos y los pagos o préstamos eliminados.</p>
+    ${lista.length ? lista.map(jrBitacoraItemHtml).join("") : `<p class="hint" style="margin:0;">Todavía no hay cambios registrados.</p>`}`;
+}
+function abrirCorreccionPrestamo(){
+  const f = window._nf;
+  if(!f || !f.editId) return;
+  if(!state.config.pin){ mostrarAlerta("Para corregir un préstamo que ya tiene pagos primero crea una clave en Ajustes → Seguridad."); return; }
+  pedirClaveActual(function(){ window._corregirOk = f.editId; render(); window.scrollTo(0,0); });
+}
+function refinanciarDesdeEdicion(id){ window._nf = null; window._corregirOk = null; abrirRefinanciar(id); }
+function guardarCorreccionPrestamo(p, f, esIndef, codigoDeseado){
+  const nuevos = { clienteId:f.clienteId, capital:f.capital, tasa:f.tasa, periodo:f.periodo, metodo:f.metodo,
+    cuotas: esIndef ? 0 : Number(f.cuotas), fechaInicio:f.fechaInicio, fechaPrimeraCuota: f.fechaPrimeraCuota || "" };
+  const campos = [["Cliente","clienteId"],["Capital","capital"],["Tasa","tasa"],["Período","periodo"],["Método","metodo"],
+    ["Cuotas","cuotas"],["Fecha del préstamo","fechaInicio"],["Fecha 1ª cuota","fechaPrimeraCuota"]];
+  const nombreCli = function(id){ const c = state.clientes.find(x=>x.id===id); return c ? c.nombre : String(id); };
+  const cambios = campos.map(function(c){
+    const k = c[1], a = (p[k]==null ? "" : p[k]), d = nuevos[k];
+    return { n:c[0], k:k, a:(k==="clienteId" ? nombreCli(a) : String(a)), d:(k==="clienteId" ? nombreCli(d) : String(d)), cambio: String(a) !== String(d) };
+  }).filter(function(c){ return c.cambio; });
+  if(!cambios.length){ window._nf = null; window._corregirOk = null; state.vista = "detalle"; render(); return; }
+  const msg = `Vas a corregir ${p.codigo}, que ya tiene pagos:\n\n` + cambios.map(function(c){ return `• ${c.n}: ${c.a || "(vacío)"} → ${c.d || "(vacío)"}`; }).join("\n") +
+    `\n\nLa tabla se recalculará: pueden cambiar saldos y cuotas pendientes. Los pagos registrados se conservan. Quedará anotado en el historial de cambios.`;
+  mostrarConfirmacion(msg, function(ok){
+    if(!ok) return;
+    Object.assign(p, Object.assign({ codigo: codigoDeseado }, nuevos));
+    jrBitacora("correccion", p, "Corrección con clave", cambios.map(function(c){ return { n:c.n, a:c.a, d:c.d }; }));
+    window._nf = null; window._corregirOk = null; state.vista = "detalle";
+    save(); render();
+  }, { textoAceptar: "Guardar corrección" });
+}
+// ---------- Selector de bancos del cliente (desplegable con "Todas las cuentas" arriba) ----------
+function jrBancoSelectorHtml(valor){
+  const lista = [...new Set((state.config.cuentasBancarias || []).map(function(c){ return String(c.banco||"").trim(); }).filter(Boolean))];
+  if(!lista.length){
+    return `<label><span>Banco que usa (opcional)</span><input id="f_banco" placeholder="Ej. Atlántida (si usa varios, sepáralos con coma)" value="${jrEscapeHtml(valor||"")}"></label>
+      <p class="hint nota-ayuda" style="margin:-6px 0 12px;">Agrega tus cuentas en Ajustes → Mis cuentas bancarias y aquí podrás elegir el banco de una lista.</p>`;
+  }
+  const sel = String(valor||"").split(/[,;\/\n]+/).map(function(x){ return x.trim(); }).filter(Boolean);
+  const estaEnLista = function(x){ return lista.some(function(b){ return normBanco(b) === normBanco(x); }); };
+  const extras = sel.filter(function(x){ return !estaEnLista(x); });          // bancos ya anotados que no están en Mis cuentas bancarias
+  const todos = lista.concat(extras);
+  const marcado = function(b){ return sel.some(function(x){ return normBanco(x) === normBanco(b); }); };
+  const attr = function(t){ return jrEscapeHtml(t).replace(/"/g, "&quot;"); };
+  const marcados = todos.filter(marcado);
+  return `<div style="margin-bottom:4px;font-size:13px;opacity:.8;">Banco que usa (opcional)</div>
+    <input type="hidden" id="f_banco" value="${attr(marcados.join(", "))}">
+    <details class="bco-det">
+      <summary><span id="bco-resumen">${marcados.length ? jrEscapeHtml(marcados.join(", ")) : "Todas las cuentas"}</span></summary>
+      <div class="bco-lista" id="bco-lista">
+        <div class="bco-op todas ${marcados.length ? "" : "on"}" onclick="jrBancoCambio(this)"><i></i><span>Todas las cuentas</span></div>
+        ${todos.map(function(b){ return `<div class="bco-op ${marcado(b) ? "on" : ""}" data-v="${attr(b)}" onclick="jrBancoCambio(this)"><i></i><span>${jrEscapeHtml(b)}${estaEnLista(b) ? "" : " <small>(no está en tus cuentas)</small>"}</span></div>`; }).join("")}
+      </div>
+    </details>`;
+}
+function jrOlvidarBancoAbierto(){
+  // La app recuerda qué desplegables estaban abiertos en cada pantalla; el de bancos del cliente debe empezar cerrado.
+  const m = window._abiertos; if(!m) return;
+  Object.keys(m).forEach(function(k){ if(k.indexOf("clientes|nuevo|") === 0) delete m[k]; });
+}
+function jrBancoCambio(op){
+  const cont = document.getElementById("bco-lista");
+  if(!cont) return;
+  const ops = Array.prototype.slice.call(cont.querySelectorAll(".bco-op:not(.todas)"));
+  const todas = cont.querySelector(".bco-op.todas");
+  if(op.classList.contains("todas")){
+    ops.forEach(function(o){ o.classList.remove("on"); });
+  } else {
+    op.classList.toggle("on");
+  }
+  let marcados = ops.filter(function(o){ return o.classList.contains("on"); });
+  // Sin ninguno, o con todos marcados, es lo mismo que "Todas las cuentas".
+  if(marcados.length === 0 || marcados.length === ops.length){ ops.forEach(function(o){ o.classList.remove("on"); }); marcados = []; }
+  todas.classList.toggle("on", marcados.length === 0);
+  const nombres = marcados.map(function(o){ return o.getAttribute("data-v"); });
+  document.getElementById("f_banco").value = nombres.join(", ");
+  document.getElementById("bco-resumen").textContent = nombres.length ? nombres.join(", ") : "Todas las cuentas";
+}
+// Historial de cambios de un préstamo, desde el menú ⋮ del detalle.
+function verHistorialPrestamo(id){
+  const p = state.prestamos.find(x=>x.id===id);
+  const root = document.getElementById("jr-modal-root");
+  if(!p || !root) return;
+  const lista = (state.config.bitacora || []).filter(function(e){ return e.i === p.id; });
+  root.innerHTML = `<div class="jr-modal-overlay"><div class="jr-modal-card" style="text-align:left;max-height:75vh;overflow:auto;">
+    <p style="font-weight:600;margin:0 0 6px;">Historial de cambios · ${jrEscapeHtml(p.codigo)}</p>
+    ${lista.length ? lista.map(jrBitacoraItemHtml).join("") : `<p class="hint" style="margin:0;">Todavía no hay cambios registrados en este préstamo.</p>`}
+    <button class="btn btn-gold" style="width:100%;margin-top:12px;" onclick="jrCerrarModal()">Cerrar</button>
+  </div></div>`;
+}
 function viewNuevoPrestamo(){
   const f = window._nf;
   const esIndef = f.metodo === METODOS[5];
   const editando = !!f.editId;
-  const bloq = editando && prestamoTienePagos(state.prestamos.find(x=>x.id===f.editId));
+  const pEdit = editando ? state.prestamos.find(x=>x.id===f.editId) : null;
+  const conPagos = editando && prestamoTienePagos(pEdit);
+  const corrigiendo = conPagos && window._corregirOk === f.editId;
+  const bloq = conPagos && !corrigiendo;
   const dis = bloq ? " disabled class='campo-bloq'" : "";
 
   let opts = (f.clienteId ? "" : `<option value="">— Elige un cliente —</option>`) + state.clientes.map(c=>`<option value="${c.id}" ${c.id===f.clienteId?"selected":""}>${c.nombre}</option>`).join("");
@@ -4208,6 +4345,14 @@ function viewNuevoPrestamo(){
 
   return `
     ${state.clientes.length===0 ? `<p style="color:#B0392F;font-size:13px;">Agrega un cliente primero en la pestaña Clientes.</p>` : ""}
+    ${bloq ? `<div class="card" style="margin-bottom:12px;">
+      <p style="font-weight:600;margin:0 0 4px;">Este préstamo ya tiene pagos</p>
+      <p class="hint" style="margin:0 0 10px;">Sus condiciones están bloqueadas para no descuadrar intereses, recibos y reportes. Para cambiarlas usa <b>Refinanciar</b>. Si fue un error al capturar, puedes <b>corregirlo con tu clave</b>.</p>
+      <div class="flexrow">
+        ${resumen(pEdit).estado==="Activo" ? `<button class="btn btn-outline" onclick="refinanciarDesdeEdicion('${pEdit.id}')">Refinanciar</button>` : ""}
+        <button class="btn btn-gold" onclick="abrirCorreccionPrestamo()">Corregir con clave</button>
+      </div>
+    </div>` : corrigiendo ? `<p class="hint" style="margin-bottom:12px;color:var(--gold);font-weight:600;">Modo corrección de ${f.codigo}: al guardar se recalcula la tabla y pueden cambiar saldos y cuotas pendientes. Los pagos registrados se conservan. Quedará anotado en el historial de cambios.</p>` : ""}
     <label><span>N° de préstamo</span><input id="nf_codigo" type="text" value="${f.codigo||""}" ${editando?"disabled class='campo-fijo'":""} oninput="window._nf.codigo=this.value.toUpperCase(); render()"></label>
     <label><span>Cliente</span><select id="nf_cliente"${dis} onchange="window._nf.clienteId=this.value; render()">${opts}</select></label>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
@@ -4225,10 +4370,9 @@ function viewNuevoPrestamo(){
     </div>
     <p class="hint nota-ayuda" style="margin:0 0 16px;">"Fecha 1ª cuota" es opcional — déjala vacía para que se calcule sola (un período exacto después de la fecha del préstamo). Ponla solo si quieres que la primera cuota caiga en una fecha específica (por ejemplo, el día de pago fijo del cliente); las cuotas siguientes siguen cayendo cada período después de esa.</p>
     ${previewHtml}
-    ${bloq ? `<p class="hint" style="margin:12px 0 0;">Este préstamo ya tiene pagos; para cambiar esto usa Refinanciar.</p>` : ""}
     <div class="flexrow" style="margin-top:16px;">
-      <button class="btn btn-outline" onclick="window._nf=null; state.vista=${editando?"'detalle'":"'lista'"}; render()">Cancelar</button>
-      <button class="btn btn-gold" onclick="guardarPrestamo()" ${state.clientes.length===0?"disabled style='opacity:.4'":""}>${editando?"Guardar cambios":"Guardar préstamo"}</button>
+      <button class="btn btn-outline" onclick="window._nf=null; window._corregirOk=null; state.vista=${editando?"'detalle'":"'lista'"}; render()">${bloq ? "Volver" : "Cancelar"}</button>
+      ${bloq ? "" : `<button class="btn btn-gold" onclick="guardarPrestamo()" ${state.clientes.length===0?"disabled style='opacity:.4'":""}>${corrigiendo?"Guardar corrección":editando?"Guardar cambios":"Guardar préstamo"}</button>`}
     </div>`;
 }
 function abrirNuevoPrestamo(){
@@ -4246,8 +4390,13 @@ function abrirEditarPrestamo(id){
   window._nf = { editId:p.id, codigo:p.codigo, clienteId:p.clienteId, capital:p.capital, tasa:p.tasa,
     cuotas:p.cuotas, periodo:p.periodo, metodo:p.metodo, fechaInicio:p.fechaInicio,
     fechaPrimeraCuota:p.fechaPrimeraCuota||"" };
+  window._corregirOk = null;
   state.vista = "nuevo";
   render();
+  // La pantalla abre desde arriba (lo importante primero), aunque el detalle estuviera desplazado hacia abajo.
+  window.scrollTo(0, 0);
+  requestAnimationFrame(function(){ window.scrollTo(0, 0); });
+  setTimeout(function(){ window.scrollTo(0, 0); }, 80);
 }
 function guardarPrestamo(){
   const f = window._nf;
@@ -4255,7 +4404,7 @@ function guardarPrestamo(){
   if(f.editId){
     // Respaldo: aunque los campos estén bloqueados, con pagos registrados se conservan los valores originales.
     const _p = state.prestamos.find(x=>x.id===f.editId);
-    if(prestamoTienePagos(_p)){
+    if(prestamoTienePagos(_p) && window._corregirOk !== f.editId){
       Object.assign(f, { clienteId:_p.clienteId, capital:_p.capital, tasa:_p.tasa, periodo:_p.periodo, metodo:_p.metodo,
         cuotas:_p.cuotas, fechaInicio:_p.fechaInicio, fechaPrimeraCuota:_p.fechaPrimeraCuota||"" });
     }
@@ -4268,6 +4417,7 @@ function guardarPrestamo(){
   if(duplicado){ mostrarAlerta(`Ya existe el préstamo ${codigoDeseado}. Usa otro número de préstamo.`); return; }
   if(f.editId){
     const p = state.prestamos.find(x=>x.id===f.editId);
+    if(prestamoTienePagos(p) && window._corregirOk === f.editId){ guardarCorreccionPrestamo(p, f, esIndef, codigoDeseado); return; }
     Object.assign(p, {
       codigo:codigoDeseado, clienteId:f.clienteId, capital:f.capital, tasa:f.tasa, periodo:f.periodo,
       metodo:f.metodo, fechaInicio:f.fechaInicio, cuotas: esIndef?0:Number(f.cuotas),
@@ -4431,7 +4581,8 @@ function menuOpcionesDetallePrestamo(p){
     { icono: ICONS.printer, texto: "Imprimir estado de cuenta", onclick: `imprimirEstadoCuenta('${p.id}')` },
     { icono: ICONS.share, texto: "Compartir estado de cuenta", onclick: `compartirEstadoCuentaPDF('${p.id}')` },
     { sep:true },
-    { icono: ICONS.edit, texto: "Editar préstamo", onclick: `abrirEditarPrestamo('${p.id}')` }
+    { icono: ICONS.edit, texto: "Editar préstamo", onclick: `abrirEditarPrestamo('${p.id}')` },
+    { icono: ICONS.filetext, texto: "Historial de cambios" + (((state.config.bitacora||[]).filter(function(e){ return e.i===p.id; }).length) ? " (" + (state.config.bitacora||[]).filter(function(e){ return e.i===p.id; }).length + ")" : ""), onclick: `verHistorialPrestamo('${p.id}')` }
   ];
   if(r.estado==="Activo"){
     items.push({ icono: ICONS.wallet, texto: "Abonar a capital", onclick: `abrirAbonoCapital()` });
@@ -4696,6 +4847,7 @@ function eliminarPrestamo(id){
   }
   confirmarConClave(msg, function(ok){
     if(!ok) return;
+    jrBitacora("prestamo_eliminado", p, `Préstamo${cli?" de "+cli.nombre:""} · capital ${money(p.capital)} · ${numPagos} pago(s) registrado(s)`);
     if(origen){
       origen.refinanciado = false;
       delete origen.fechaRefinanciado;
@@ -5772,6 +5924,7 @@ function eliminarPago(prestamoId, pagoId){
   if(pg.tipo==="abono_capital" || (pareja && pareja.tipo==="abono_capital")) msg += `\n\nEste pago incluye un abono a capital — la tabla de amortización también se actualizará, quitando el efecto de ese abono.`;
   confirmarConClave(msg, function(ok){
     if(!ok) return;
+    jrBitacora("pago_eliminado", p, `Pago de ${money(total)} del ${fmtDate(pg.fecha)}${cli?" · "+cli.nombre:""}`);
     [pg, pareja].filter(Boolean).forEach(function(reg){
       if(reg.liquidacion) p.liquidadoAnticipado = false;
       if(reg.tipo==="abono_capital" && (p.ajustesCapital||[]).length){
@@ -8404,6 +8557,9 @@ function viewAjustes(){
   </div>
   <div class="row-card" style="display:block;" id="sec-clave">
     ${htmlSeguridad()}
+  </div>
+  <div class="row-card" style="display:block;" id="sec-historial">
+    ${jrHistorialGlobalHtml()}
   </div>
   
   <div class="row-card" style="display:block;" id="sec-recibo">
