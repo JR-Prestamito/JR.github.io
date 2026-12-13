@@ -9842,7 +9842,21 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   actualizar();
   // Service worker (solo si la app se abre desde un sitio http/https y existe sw.js junto al archivo)
   if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
-    window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+    // Además de registrar el sw.js, se le pide que busque una versión nueva: a los 3 s de abrir y
+    // cuando vuelves a la app (máx. cada 30 min). Si hay una, el sw.js avisa y sale "Hay una versión nueva".
+    let _jrUltRevision = 0;
+    function jrPedirRevision(){
+      _jrUltRevision = Date.now();
+      try{
+        navigator.serviceWorker.ready.then(function(reg){
+          if(reg && reg.active) reg.active.postMessage({ tipo: "jr-buscar" });
+        }).catch(function(){});
+      }catch(e){}
+    }
+    window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").then(function(){ setTimeout(jrPedirRevision, 3000); }).catch(function(){}); });
+    document.addEventListener("visibilitychange", function(){
+      if(document.visibilityState === "visible" && Date.now() - _jrUltRevision > 30*60*1000) jrPedirRevision();
+    });
   }
 })();
 </script>

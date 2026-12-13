@@ -12,8 +12,13 @@ const NUEVA = "./index-nueva.html";   // versión nueva guardada aparte, en espe
 self.addEventListener("install", function(e){
   e.waitUntil(
     caches.open(CACHE_VERSION).then(function(c){
-      // cache:"reload" = baja una copia fresca (no la que el navegador tenga a medias)
-      return c.add(new Request(APP, { cache: "reload" })).catch(function(){});
+      // Solo si todavía no hay copia de la app. Si ya había una, se conserva: la versión nueva se
+      // detecta y se ofrece con el aviso "Actualizar", no se cambia a escondidas.
+      return c.match(APP).then(function(hay){
+        if(hay) return;
+        // cache:"reload" = baja una copia fresca (no la que el navegador tenga a medias)
+        return c.add(new Request(APP, { cache: "reload" })).catch(function(){});
+      });
     }).then(function(){ return self.skipWaiting(); })
   );
 });
@@ -75,7 +80,10 @@ async function aplicarNueva(){
 }
 
 self.addEventListener("message", function(e){
-  if(!e.data || e.data.tipo !== "jr-aplicar") return;
+  if(!e.data) return;
+  // La app pide revisar si hay versión nueva (al abrir y al volver a ella): misma revisión de siempre, en segundo plano.
+  if(e.data.tipo === "jr-buscar"){ e.waitUntil(buscarNueva(APP)); return; }
+  if(e.data.tipo !== "jr-aplicar") return;
   const origen = e.source;
   e.waitUntil(aplicarNueva().then(function(){
     if(origen) origen.postMessage({ tipo: "jr-aplicada" });
