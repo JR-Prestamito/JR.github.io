@@ -7530,7 +7530,7 @@ function generarEstadoResultadosPDF(){
   doc.autoTable({
     startY, margin: mg,
     body: [[`${utilidad>=0?"Utilidad":"Pérdida"} del período`, money(Math.abs(utilidad))]],
-    columnStyles: { 1: { halign: "right", textColor: utilidad>=0?[59,109,17]:[192,67,59] } },
+    columnStyles: { 1: { halign: "right", textColor: utilidad>=0?[0,121,106]:[192,67,59] } },
     styles: { fontSize: 10, cellPadding: 3, fontStyle:"bold", fillColor:[245,243,238] }
   });
   startY = doc.lastAutoTable.finalY + 8;
@@ -7708,7 +7708,7 @@ function generarReporteModificacionesPDF(){
       if(data.row.index===2){
         data.cell.styles.fontStyle="bold";
         data.cell.styles.fillColor=[245,243,238];
-        if(data.column.index===1) data.cell.styles.textColor = totalGanancia>=0?[59,109,17]:[192,67,59];
+        if(data.column.index===1) data.cell.styles.textColor = totalGanancia>=0?[0,121,106]:[192,67,59];
       }
     }
   });
