@@ -49,8 +49,8 @@
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:#1B2A4A;overscroll-behavior-y:contain;}
   #app{margin:0 auto;min-height:100vh;min-height:100dvh;position:relative;padding-bottom:calc(70px + env(safe-area-inset-bottom,0px));background:var(--cream);overscroll-behavior-y:contain;}
   header{background:var(--navy);padding:calc(20px + env(safe-area-inset-top)) 12px 16px;position:sticky;top:0;z-index:400;}
-  header p{color:#C9973E;font-size:11px;margin:0 0 2px;letter-spacing:.03em;}
-  header h1{color:#F3F0E8;font-size:18px;margin:0;font-weight:600;}
+  header p{color:#C9973E;font-size:12px;font-weight:700;margin:0 0 2px;letter-spacing:.03em;}
+  header h1{color:#F3F0E8;font-size:20px;margin:0;font-weight:600;}
   .content{padding:16px 12px;}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
   .card{border-radius:16px;padding:14px;}
@@ -126,7 +126,7 @@
   table{width:100%;border-collapse:collapse;font-size:12px;}
   th{background:#F7F5F0;text-align:left;padding:8px 6px;}
   td{padding:6px;border-top:1px solid #F3F0E8;}
-  .empty{text-align:center;color:#b3af a6;color:#6B7080;font-size:13px;padding:24px 0;}
+  .empty{text-align:center;color:#6B7080;font-size:13px;padding:24px 0;}
   .toprow{display:flex;gap:8px;margin-bottom:16px;}
   /* Buscador fijo: se queda pegado debajo del encabezado al desplazarse por la lista */
   .toprow.buscador{position:sticky;top:calc(var(--header-h,78px) - 1px);z-index:390;background:var(--cream);margin:-16px -12px 12px;padding:10px 12px;box-shadow:0 5px 8px -7px rgba(0,0,0,.28);}
@@ -320,10 +320,10 @@
     [data-theme="dark"] body,[data-theme="dark"] table,[data-theme="dark"] .menu-opciones-btn,[data-theme="dark"] .menu-opciones-item,[data-theme="dark"] textarea,[data-theme="dark"] .btn-outline,[data-theme="dark"] .preview-cuota,[data-theme="dark"] .jr-modal-msg{color:#F3F0E8;}
     [data-theme="dark"] input,[data-theme="dark"] select{color:#F3F0E8;}
     [data-theme="dark"] .avatar,[data-theme="dark"] .tab-btn.active,[data-theme="dark"] .name{color:#F3F0E8;}
-    [data-theme="dark"] header h1,[data-theme="dark"] header .backbtn,[data-theme="dark"] .v3-rep,[data-theme="dark"] .v3-rep p,[data-theme="dark"] .iconbtn,[data-theme="dark"] .fab{color:#F3F0E8;}
+    [data-theme="dark"] header h1,[data-theme="dark"] header .backbtn,[data-theme="dark"] .iconbtn,[data-theme="dark"] .fab{color:#F3F0E8;}
     /* Modo claro: fondos blancos puros -> blanco cálido; textos blancos -> blanco suave */
     html:not([data-theme="dark"]) .row-card,html:not([data-theme="dark"]) .menu-opciones-panel,html:not([data-theme="dark"]) input,html:not([data-theme="dark"]) select,html:not([data-theme="dark"]) textarea,html:not([data-theme="dark"]) .btn-outline,html:not([data-theme="dark"]) .btn-danger,html:not([data-theme="dark"]) .jr-modal-card{background:#FBF9F4;}
-    html:not([data-theme="dark"]) header h1,html:not([data-theme="dark"]) header .backbtn,html:not([data-theme="dark"]) .menu-opciones-btn,html:not([data-theme="dark"]) .v3-rep,html:not([data-theme="dark"]) .v3-rep p,html:not([data-theme="dark"]) .btn-gold,html:not([data-theme="dark"]) .iconbtn,html:not([data-theme="dark"]) .fab{color:#F3F0E8;}
+    html:not([data-theme="dark"]) header h1,html:not([data-theme="dark"]) header .backbtn,html:not([data-theme="dark"]) .menu-opciones-btn,html:not([data-theme="dark"]) .btn-gold,html:not([data-theme="dark"]) .iconbtn,html:not([data-theme="dark"]) .fab{color:#F3F0E8;}
   }
 
   .chips-var{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;}
@@ -649,8 +649,6 @@
   .ini-lbl{margin:0 0 4px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;}
   .ini-val{margin:0;line-height:1.15;font-weight:700;letter-spacing:-.01em;color:#F3F0E8;}
   .ini-val em{font-style:normal;color:#C9973E;margin-right:2px;}
-  .ini-prog{height:8px;border-radius:6px;overflow:hidden;background:rgba(243,240,232,.2);margin:14px 0 8px;}
-  .ini-prog i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#C9973E,#C9973E);}
   .ini-prog-t{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;}
   .ini-prog-t span{white-space:nowrap;}
   .ini-prog-t b{color:#C9973E;font-weight:700;margin-left:3px;}
@@ -710,7 +708,6 @@
   [data-inicio="marino"][data-theme="dark"] .ini{--i-verde:#C9973E;}
   [data-inicio="marino"] .ini-hero{border:1px solid rgba(255,255,255,.07);box-shadow:0 10px 24px rgba(0,0,0,.3);}
   [data-inicio="marino"][data-theme="dark"] .ini-hero{box-shadow:none;}
-  [data-inicio="marino"] .ini-prog i{background:linear-gradient(90deg,#C9973E,#C9973E);}
   [data-inicio="marino"] .ini-cob.sem .ini-cob-m{color:#1B2A4A;}
   [data-inicio="marino"][data-theme="dark"] .ini-cob.sem .ini-cob-m{color:#C9973E;}
   [data-inicio="marino"] .ini-bars i{background:#1B2A4A;}
@@ -924,8 +921,8 @@
 
 /* ===== Inicio renovado: saludo, anillo, mini-gráfica, colores de estado y próximas cuotas ===== */
 .ini-saludo{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 4px;margin-bottom:-2px;}
-.ini-saludo b{font-size:16px;font-weight:700;color:var(--i-tx);letter-spacing:-.01em;}
-.ini-saludo span{font-size:11px;color:var(--i-mut);white-space:nowrap;}
+.ini-saludo b{font-size:20px;font-weight:700;color:var(--i-tx);letter-spacing:-.01em;}
+.ini-saludo span{font-size:13px;color:var(--i-mut);white-space:nowrap;}
 .ini-hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;}
 .ini-hero-top .ini-top{min-width:0;flex:1;}
 .ini-ring{position:relative;flex:none;width:62px;height:62px;}
@@ -1066,7 +1063,7 @@
   /* 1) Cifras de ancho fijo en toda la app: los montos quedan alineados en columnas, listas y tablas */
   body, input, select, textarea, button{font-variant-numeric:tabular-nums lining-nums;}
   /* 3) Decimales suaves en los montos grandes ("L 52,500" y ".00" más pequeño y tenue) */
-  .mdec,.est-h-pie b .mdec,.est-h-pie span.mdec{display:inline !important;margin:0 !important;font-size:.85em !important;font-weight:600;letter-spacing:0;color:inherit !important;}
+  .mdec{display:inline !important;margin:0 !important;font-size:.88em !important;font-weight:600;letter-spacing:0;color:inherit !important;}
   /* 5) Jerarquía de pesos: la negrita fuerte queda para montos principales y títulos; el resto en seminegrita */
   b, strong{font-weight:600;}
   .avatar,.v3-sec,.est-pill,.est-pos,.aj-fila .aj-tx,.est-mas summary,.est-ag-f .m,.ini-ring b,.est-h-pie b,.est-dona-leyenda b,.ini-prog-t b,.pg-sec>summary b,.aj-grupo>summary,.est-l-tot,.est .est-mes-g.sel .est-mes,.ini-saludo b,.est-ag.hay .est-fila-t span::after{font-weight:600;}
@@ -1420,7 +1417,7 @@ function fmtFechaSms(dateStr){
 }
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.51.0";
+const JR_VERSION = "1.50.3";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -1522,7 +1519,9 @@ window.addEventListener("popstate", function(e){
     if(k > 0) jrIrAEntrada(-k, 0);
     return;
   }
-  if(jrAtrasEnApp() === "raiz"){
+  // En la pantalla de bloqueo / "Verificando licencia…" no hay a dónde volver dentro de la app: el atrás se comporta como en Inicio
+  // (avisa y el siguiente atrás sale), en vez de gastar una por una todas las entradas de protección.
+  if(jrAtrasEnApp() === "raiz" || document.getElementById("lic-overlay")){
     // En Inicio: no hay cuadro. El primer atrás solo muestra el aviso y deja libre el siguiente atrás (sale de la app).
     // La protección vuelve cuando el usuario toca la pantalla.
     _esperandoSalida = true;
@@ -3045,7 +3044,6 @@ function cobradoPorSemanas(n){
   });
   return b;
 }
-// Los montos "suben" desde cero la primera vez que se abre el Inicio (una sola vez por sesión).
 // Parte un monto de texto ("L 52,500.00") en entero + decimales, y deja los decimales más pequeños y tenues.
 function jrDecHtml(txt){
   const t = String(txt);
@@ -3075,6 +3073,7 @@ function jrPulirNumeros(){
     if(marcados.has(el) || parseFloat(getComputedStyle(el).fontSize) >= 16) el.innerHTML = jrDecHtml(el.textContent);
   });
 }
+// Los montos "suben" desde cero la primera vez que se abre el Inicio (una sola vez por sesión).
 function animarMontosInicio(){
   const home = document.querySelector("#app .v3-home");
   if(!home || home.getAttribute("data-anim") !== "1") return;
@@ -9092,7 +9091,10 @@ function configNube(){
   return { tasaMoraDiaria: state.config.tasaMoraDiaria, moraModo: state.config.moraModo||"dia",
     moraBase: state.config.moraBase||"cuota", zonaHoraria: state.config.zonaHoraria||"", moneda: state.config.moneda||"HNL", simbolo: simboloMoneda(),
     reciboCampos: state.config.reciboCampos||{}, reciboCobrador: state.config.reciboCobrador||"", reciboFormaPago: state.config.reciboFormaPago||"Efectivo",
-    cuentasBancarias: state.config.cuentasBancarias||[], abonoPorDias: state.config.abonoPorDias===true, contarDiaInicio: state.config.contarDiaInicio===true };
+    cuentasBancarias: state.config.cuentasBancarias||[], abonoPorDias: state.config.abonoPorDias===true, contarDiaInicio: state.config.contarDiaInicio===true,
+    nombreNegocio: state.config.nombreNegocio||"", whatsappApp: state.config.whatsappApp||"",
+    mensajeRecordatorio: state.config.mensajeRecordatorio||"", mensajePendiente: state.config.mensajePendiente||"",
+    mensajeSmsRecordatorio: state.config.mensajeSmsRecordatorio||"", mensajeSmsPendiente: state.config.mensajeSmsPendiente||"" };
 }
 // Lista ya calculada por la app (misma lógica que se ve en pantalla) para que el aviso por
 // correo (Apps Script) NO tenga que recalcular nada: solo guarda, por cada préstamo activo,
@@ -9119,7 +9121,7 @@ function avisosNube(){
 function aplicarConfigNube(c){
   if(!c) return;
   if(c.tasaMoraDiaria!==undefined) state.config.tasaMoraDiaria = c.tasaMoraDiaria;
-  ["moraModo","moraBase","zonaHoraria","moneda","reciboCampos","reciboCobrador","reciboFormaPago","cuentasBancarias","contarDiaInicio","abonoPorDias"].forEach(k=>{ if(c[k]!==undefined) state.config[k] = c[k]; });
+  ["moraModo","moraBase","zonaHoraria","moneda","reciboCampos","reciboCobrador","reciboFormaPago","cuentasBancarias","contarDiaInicio","abonoPorDias","nombreNegocio","whatsappApp","mensajeRecordatorio","mensajePendiente","mensajeSmsRecordatorio","mensajeSmsPendiente"].forEach(k=>{ if(c[k]!==undefined) state.config[k] = c[k]; });
 }
 function verOcultarClaveSync(){
   const el = document.getElementById("f_syncKey");
