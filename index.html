@@ -1417,7 +1417,7 @@ function fmtFechaSms(dateStr){
 }
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.50.4";
+const JR_VERSION = "1.50.5";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -9087,6 +9087,20 @@ function mostrarClaveGenerada(titulo, clave, mensaje){
   overlay.querySelector("#btnCerrarClave").addEventListener("click", ()=> overlay.remove());
 }
 // Config que viaja a la nube (mora, zona horaria, moneda).
+function mezclarBitacora(extra){
+  try{
+    const seen = {}, out = [];
+    (state.config.bitacora||[]).concat(Array.isArray(extra) ? extra : []).forEach(function(e){
+      if(!e || !e.f) return;
+      const k = e.f + "|" + e.t + "|" + e.i;
+      if(seen[k]) return;
+      seen[k] = 1; out.push(e);
+    });
+    out.sort(function(x,y){ return x.f < y.f ? 1 : x.f > y.f ? -1 : 0; });
+    if(out.length > 300) out.length = 300;
+    state.config.bitacora = out;
+  }catch(e){}
+}
 function configNube(){
   return { tasaMoraDiaria: state.config.tasaMoraDiaria, moraModo: state.config.moraModo||"dia",
     moraBase: state.config.moraBase||"cuota", zonaHoraria: state.config.zonaHoraria||"", moneda: state.config.moneda||"HNL", simbolo: simboloMoneda(),
@@ -9094,7 +9108,8 @@ function configNube(){
     cuentasBancarias: state.config.cuentasBancarias||[], abonoPorDias: state.config.abonoPorDias===true, contarDiaInicio: state.config.contarDiaInicio===true,
     nombreNegocio: state.config.nombreNegocio||"", whatsappApp: state.config.whatsappApp||"",
     mensajeRecordatorio: state.config.mensajeRecordatorio||"", mensajePendiente: state.config.mensajePendiente||"",
-    mensajeSmsRecordatorio: state.config.mensajeSmsRecordatorio||"", mensajeSmsPendiente: state.config.mensajeSmsPendiente||"" };
+    mensajeSmsRecordatorio: state.config.mensajeSmsRecordatorio||"", mensajeSmsPendiente: state.config.mensajeSmsPendiente||"",
+    umbralModificacionSustancial: state.config.umbralModificacionSustancial, bitacora: (state.config.bitacora||[]).slice(0,300) };
 }
 // Lista ya calculada por la app (misma lógica que se ve en pantalla) para que el aviso por
 // correo (Apps Script) NO tenga que recalcular nada: solo guarda, por cada préstamo activo,
@@ -9121,6 +9136,8 @@ function avisosNube(){
 function aplicarConfigNube(c){
   if(!c) return;
   if(c.tasaMoraDiaria!==undefined) state.config.tasaMoraDiaria = c.tasaMoraDiaria;
+  if(c.umbralModificacionSustancial!==undefined) state.config.umbralModificacionSustancial = c.umbralModificacionSustancial;
+  mezclarBitacora(c.bitacora);
   ["moraModo","moraBase","zonaHoraria","moneda","reciboCampos","reciboCobrador","reciboFormaPago","cuentasBancarias","contarDiaInicio","abonoPorDias","nombreNegocio","whatsappApp","mensajeRecordatorio","mensajePendiente","mensajeSmsRecordatorio","mensajeSmsPendiente"].forEach(k=>{ if(c[k]!==undefined) state.config[k] = c[k]; });
 }
 function verOcultarClaveSync(){
