@@ -133,6 +133,9 @@ self.addEventListener("fetch", function(e){
   if(req.method !== "GET") return;
   const url = new URL(req.url);
   if(url.origin !== self.location.origin) return;   // la nube (Supabase), WhatsApp, etc.: directo a la red
+  // El portal del cliente (portal.html) NO es parte de la app: va directo a la red, para que el enlace
+  // abra el portal y no la app (aunque este celular la tenga instalada).
+  if(url.pathname.endsWith("/portal.html")) return;
   if(req.mode === "navigate"){ e.respondWith(paginaApp(e, req)); return; }
   e.respondWith(archivoLocal(req));                  // iconos y demás archivos de la misma carpeta
 });

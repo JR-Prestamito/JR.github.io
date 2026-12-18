@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1B2A4A">
+<title>Mi estado de préstamos</title>
+<style>
+  :root{
+    --bg:#F3F0E8; --card:#FBF9F4; --ink:#1B2A4A; --mut:#6B7080; --line:#E5E1D8;
+    --ok:#00796A; --okbg:rgba(0,121,106,.12); --gold:#C9973E; --bad:#B0392F; --badbg:rgba(176,57,47,.12);
+    --head:#1B2A4A; --headtx:#F3F0E8;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#12161F; --card:#1B212C; --ink:#F3F0E8; --mut:rgba(243,240,232,.62); --line:rgba(243,240,232,.12);
+      --ok:#80CBC4; --okbg:rgba(0,121,106,.32); --bad:#F0908A; --badbg:rgba(176,57,47,.32); --head:#1B2A4A; }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+  header{background:var(--head);color:var(--headtx);padding:calc(14px + env(safe-area-inset-top)) 16px 16px;display:flex;align-items:center;gap:10px;}
+  header .t{flex:1;min-width:0;}
+  header p{margin:0;font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--gold);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  header h1{margin:2px 0 0;font-size:20px;font-weight:600;}
+  header button{background:rgba(243,240,232,.12);color:var(--headtx);border:0;border-radius:12px;padding:9px 13px;font-size:14px;font-weight:600;}
+  main{max-width:640px;margin:0 auto;padding:16px 16px calc(28px + env(safe-area-inset-bottom));}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px;}
+  label{display:block;font-size:13px;color:var(--mut);margin:0 0 12px;}
+  input{width:100%;margin-top:5px;padding:13px 14px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);}
+  .btn{width:100%;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:700;background:var(--ok);color:#F3F0E8;}
+  .btn:disabled{opacity:.55;}
+  .err{color:var(--bad);font-size:14px;margin:0 0 12px;min-height:1px;}
+  .mut{color:var(--mut);font-size:13px;}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+  .big{font-size:30px;font-weight:700;letter-spacing:-.01em;}
+  .big small,.mon small{font-size:.62em;font-weight:600;}
+  .badge{display:inline-block;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:700;}
+  .b-act{background:var(--okbg);color:var(--ok);} .b-venc{background:var(--badbg);color:var(--bad);}
+  .b-pag{background:rgba(201,151,62,.2);color:#A97B25;} .b-ref{background:rgba(27,42,74,.1);color:var(--ink);}
+  @media (prefers-color-scheme:dark){ .b-pag{color:#C9973E;} .b-ref{background:rgba(143,178,232,.18);color:#8FB2E8;} }
+  .prox{border-radius:14px;padding:12px 14px;margin:14px 0 0;background:var(--okbg);}
+  .prox.venc{background:var(--badbg);}
+  .prox b{font-size:20px;} .prox .d{font-size:14px;margin-top:2px;}
+  .bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:14px 0 6px;}
+  .bar i{display:block;height:100%;background:var(--ok);border-radius:6px;}
+  .sec{margin:16px 0 0;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);}
+  .kv{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:14px;}
+  .kv p{margin:0;font-size:12px;color:var(--mut);} .kv b{display:block;font-size:16px;color:var(--ink);margin-top:1px;}
+  details{border-top:1px solid var(--line);margin-top:14px;}
+  summary{cursor:pointer;padding:13px 2px 4px;font-weight:700;list-style:none;display:flex;justify-content:space-between;}
+  summary::-webkit-details-marker{display:none;} summary::after{content:"›";color:var(--gold);font-size:22px;line-height:1;transform:rotate(90deg);transition:transform .2s;}
+  details[open] summary::after{transform:rotate(-90deg);}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px;}
+  th{text-align:left;font-size:11.5px;color:var(--mut);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--line);}
+  td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th.r,td.r{text-align:right;white-space:nowrap;}
+  tr.pg td{color:var(--mut);} tr.pg td:first-child::before{content:"✓ ";color:var(--ok);}
+  tr.sig td{font-weight:700;}
+  .scroll{overflow-x:auto;}
+  table.tb{font-size:12.5px;} table.tb th,table.tb td{padding:7px 3px;} .nw{white-space:nowrap;}
+  .center{text-align:center;} .pie{text-align:center;font-size:12px;color:var(--mut);margin-top:6px;}
+  .hide{display:none !important;}
+</style>
+</head>
+<body>
+<header>
+  <div class="t"><p id="hNeg">Portal del cliente</p><h1 id="hTit">Mi estado de préstamos</h1></div>
+  <button id="btnAct" class="hide" onclick="consultar(true)">Actualizar</button>
+</header>
+<main>
+  <section id="vLogin" class="card">
+    <p style="margin:0 0 14px;font-weight:700;font-size:18px;">Ingrese a su cuenta</p>
+    <label>Código de cliente<input id="cod" autocomplete="username" autocapitalize="characters" placeholder="Ej. C-0001"></label>
+    <label>PIN<input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN de 4 dígitos"></label>
+    <p class="err" id="err"></p>
+    <button class="btn" id="btnIn" onclick="entrar()">Ver mis préstamos</button>
+    <p class="mut center" style="margin:12px 0 0;">Su código y PIN se los entregó su prestamista.</p>
+  </section>
+  <section id="vDatos" class="hide"></section>
+  <p class="pie" id="pie"></p>
+</main>
+<script>
+// Conexión pública (la misma llave "publishable" que ya usa la app: solo permite llamar a las 3 funciones del portal).
+const SB_URL = "https://kbskmdtgwnagdigtdlze.supabase.co";
+const SB_KEY = "sb_publishable_AnwNz39_voG8r7XnjCG6Vg_75jK9Aa7";
+const NEGOCIO = new URLSearchParams(location.search).get("n") || "";
+let sesion = null;   // {codigo, pin} solo en memoria: el PIN no se guarda en el teléfono
+let timer = null;
+
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function money(n){
+  const v = Math.round((Number(n)||0)*100)/100, neg = v<0, a = Math.abs(v).toFixed(2).split(".");
+  return (neg?"-":"") + "L " + a[0].replace(/\B(?=(\d{3})+(?!\d))/g,",") + "." + a[1];
+}
+function num(n){ const a = (Math.round((Number(n)||0)*100)/100).toFixed(2).split("."); return a[0].replace(/\B(?=(\d{3})+(?!\d))/g,",") + "." + a[1]; }
+function fechaC(iso){
+  if(!iso) return "—";
+  const m = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"], p = String(iso).slice(0,10).split("-");
+  return Number(p[2]) + " " + m[Number(p[1])-1] + " " + p[0].slice(2);
+}
+function moneyH(n){ const m = money(n).split("."); return m[0] + "<small>." + m[1] + "</small>"; }
+function hoyISO(){ const d = new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function fecha(iso){
+  if(!iso) return "—";
+  const m = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"], p = String(iso).slice(0,10).split("-");
+  return Number(p[2]) + " " + m[Number(p[1])-1] + " " + p[0];
+}
+function dias(iso){ return Math.round((new Date(iso+"T00:00:00") - new Date(hoyISO()+"T00:00:00"))/86400000); }
+function hace(ts){
+  const d = new Date(ts); if(isNaN(d)) return "";
+  return d.toLocaleString("es-HN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+}
+
+async function rpc(body){
+  const r = await fetch(SB_URL + "/rest/v1/rpc/portal_consultar", {
+    method:"POST",
+    headers:{"Content-Type":"application/json", apikey:SB_KEY, Authorization:"Bearer "+SB_KEY},
+    body: JSON.stringify(body)
+  });
+  if(!r.ok) throw new Error("http");
+  return r.json();
+}
+
+async function entrar(){
+  const cod = document.getElementById("cod").value.trim(), pin = document.getElementById("pin").value.trim();
+  const err = document.getElementById("err");
+  if(!NEGOCIO){ err.textContent = "Este enlace no es válido. Pídale a su prestamista que se lo envíe de nuevo."; return; }
+  if(!cod || !pin){ err.textContent = "Escriba su código y su PIN."; return; }
+  sesion = {codigo:cod, pin:pin};
+  try{ localStorage.setItem("jr_portal_cod", cod); }catch(e){}
+  await consultar(false);
+}
+
+async function consultar(manual){
+  if(!sesion) return;
+  const err = document.getElementById("err"), btn = document.getElementById("btnIn"), act = document.getElementById("btnAct");
+  btn.disabled = true; if(manual){ act.disabled = true; act.textContent = "Actualizando…"; }
+  try{
+    const r = await rpc({p_negocio:NEGOCIO, p_codigo:sesion.codigo, p_pin:sesion.pin});
+    if(!r || r.ok !== true){
+      if(document.getElementById("vDatos").classList.contains("hide")){
+        err.textContent = r && r.error === "bloqueado" ? "Demasiados intentos. Espere 15 minutos e intente de nuevo."
+                        : "Código o PIN incorrectos.";
+        sesion = null;
+      }
+      return;
+    }
+    err.textContent = "";
+    pintar(r);
+    if(!timer) timer = setInterval(function(){ if(!document.hidden) consultar(false); }, 60000);
+  }catch(e){
+    if(document.getElementById("vDatos").classList.contains("hide")){ err.textContent = "No hay conexión. Revise su internet e intente de nuevo."; sesion = null; }
+    else document.getElementById("pie").textContent = "Sin conexión: se muestra la última información recibida.";
+  }finally{
+    btn.disabled = false; act.disabled = false; act.textContent = "Actualizar";
+  }
+}
+
+const ADJ = { Semanal:"semanal", Quincenal:"quincenal", Mensual:"mensual", Semestral:"semestral", Anual:"anual" };
+function tarjeta(p){
+  const adj = ADJ[p.periodo] || "";
+  const liq = (p.pagos||[]).filter(function(x){ return x.liquidacion; }).pop();   // pago con el que se liquidó por adelantado
+  const venc = p.estado === "Vencido";
+  const badge = '<span class="badge ' + (venc?"b-venc":p.estado==="Pagado"?"b-pag":p.estado==="Refinanciado"?"b-ref":"b-act") + '">' + esc(p.estado) + '</span>';
+  let h = '<div class="card"><div class="row"><div><p class="mut" style="margin:0;">Préstamo ' + esc(p.numero) + '</p></div>' + badge + '</div>';
+  if(p.estado === "Pagado" || p.estado === "Refinanciado"){
+    h += '<p class="big" style="margin:6px 0 0;">' + (p.estado==="Pagado" ? "Préstamo pagado" : "Préstamo refinanciado") + '</p>'
+       + (p.estado==="Pagado" ? '<p style="margin:4px 0 0;"><span class="mut">Saldo pendiente</span> <b style="color:var(--ok);font-size:18px;">L 0.00</b></p>' : '');
+  } else {
+    h += '<p class="mut" style="margin:10px 0 0;">Saldo pendiente</p><p class="big" style="margin:0;">' + moneyH(p.saldoPendiente) + '</p>';
+    const atras = p.cuotasVencidas > 0 && !!p.proximaFecha;
+    if(atras){
+      // Con atrasos: una sola caja con lo que debe ponerse al día (sin repetir cuotas vencidas / total vencido / cuota parcial).
+      const n = p.cuotasVencidas, d = -dias(p.proximaFecha);
+      const sing = n === 1;
+      const etiqueta = p.indef ? (sing ? "Interés atrasado" : "Intereses atrasados") : (sing ? "Cuota atrasada" : "Cuotas atrasadas");
+      const que = p.indef ? (sing ? "1 pago de interés" : n + " pagos de interés") : (sing ? "1 cuota" : n + " cuotas");
+      h += '<div class="prox venc"><span class="mut">' + etiqueta + '</span><br><b>' + money(p.montoVencido > 0 ? p.montoVencido : (p.cuotaFalta > 0 ? p.cuotaFalta : p.cuota)) + '</b>'
+         + '<div class="d">' + que + (sing ? ' · venció el ' : ' · la más antigua venció el ') + fecha(p.proximaFecha) + (d > 0 ? ' (hace ' + d + (d===1?' día':' días') + ')' : '') + '</div>'
+         + (p.mora > 0.005 ? '<div class="d">Más mora de <b>' + money(p.mora) + '</b></div>' : '')
+         + '</div>';
+    } else if(p.proximaFecha){
+      const d = dias(p.proximaFecha);
+      const cuando = d < 0 ? ("Venció hace " + (-d) + (d===-1?" día":" días")) : d === 0 ? "Vence hoy" : d === 1 ? "Vence mañana" : ("Vence en " + d + " días");
+      const monto = p.cuotaFalta > 0 ? p.cuotaFalta : p.cuota;
+      h += '<div class="prox' + (venc?" venc":"") + '"><span class="mut">' + (p.indef ? (p.cuotasVencidas>1 ? "Intereses atrasados" : "Próximo pago de interés") : (p.cuotasVencidas>1 ? "Cuota atrasada" : "Próxima cuota")) + '</span><br><b>' + money(monto) + '</b>'
+         + '<div class="d">' + fecha(p.proximaFecha) + ' · ' + cuando + '</div>'
+         + (adj ? '<div class="d mut">' + (p.indef ? 'Pago de interés ' + adj + ' · el capital no baja con este pago' : 'Cuota ' + adj) + '</div>' : '')
+         + (p.cuotaFalta > 0 && p.cuotaFalta < p.cuota - 0.005 ? '<div class="d mut">Ya abonó parte de esta cuota (cuota completa ' + money(p.cuota) + ').</div>' : '')
+         + '</div>';
+    }
+    if(!atras && p.mora > 0.005){
+      h += '<p class="mut" style="margin:12px 0 0;">Mora acumulada: <b style="color:var(--bad)">' + money(p.mora) + '</b></p>';
+    }
+    if(p.totalCuotas > 0){
+      const pc = Math.min(100, Math.round(p.cuotasPagadas / p.totalCuotas * 100));
+      h += '<div class="bar"><i style="width:' + pc + '%"></i></div><p class="mut" style="margin:0;">Cuotas pagadas: <b>' + p.cuotasPagadas + '</b> de ' + p.totalCuotas + ' · Faltan <b>' + Math.max(0, p.totalCuotas - p.cuotasPagadas) + '</b></p>';
+    }
+  }
+  // Capital pendiente solo se muestra aparte cuando es distinto del saldo (si hay intereses por pagar); si no, sería repetir lo mismo.
+  const interesPend = Math.round(((Number(p.saldoPendiente)||0) - (Number(p.capitalPendiente)||0))*100)/100;
+  const vivo = p.estado === "Activo" || p.estado === "Vencido";
+  // Con atrasos no se repite lo que ya dice la caja roja ni lo que es igual al monto prestado.
+  const conAtraso = p.cuotasVencidas > 0;
+  const verCapital = vivo && interesPend > 0.005 && !(conAtraso && Math.abs((Number(p.capitalPendiente)||0) - (Number(p.capital)||0)) < 0.005);
+  const verInteres = vivo && interesPend > 0.005 && !(conAtraso && Math.abs(interesPend - (Number(p.montoVencido)||0)) < 0.01);
+  const T = function(l,v){ return '<div><p>' + l + '</p><b>' + v + '</b></div>'; };
+  const tieneDes = p.capitalPagado !== undefined && p.totalPagado > 0.005;
+  const metodoCorto = String(p.metodo||"").replace(/\s*\(.*\)\s*$/, "");
+  h += '<div class="kv">'
+     + T('Monto prestado', money(p.capital))
+     + T('Total pagado', money(p.totalPagado))
+     + (tieneDes ? T('Capital pagado', money(p.capitalPagado)) + T('Interés pagado', money(p.interesPagado)) : '')
+     + (tieneDes && p.moraPagada > 0.005 ? T('Mora pagada', money(p.moraPagada)) : '')
+     + (verCapital ? T('Capital pendiente', money(p.capitalPendiente)) : '')
+     + (verInteres ? T('Intereses por pagar', money(interesPend)) : '')
+     + (p.tasa > 0 ? T('Tasa de interés', p.tasa + '%' + (adj ? ' ' + adj : '')) : '')
+     + (metodoCorto ? T('Método', esc(metodoCorto)) : '')
+     + T('Fecha de inicio', fecha(p.fechaInicio))
+     + '</div>';
+  // Historial de pagos (el más reciente primero)
+  const pg = (p.pagos||[]).slice().reverse();
+  h += '<details><summary>Historial de pagos (' + pg.length + ')</summary>';
+  if(!pg.length) h += '<p class="mut">Todavía no hay pagos registrados.</p>';
+  else h += '<div class="scroll"><table><tr><th>Fecha</th><th>Detalle</th><th class="r">Monto</th></tr>' + pg.map(function(x){
+    const tipo = x.tipo === "abono_capital" ? "Abono a capital" : x.tipo === "enganche" ? "Enganche" : x.liquidacion ? "Liquidación" : "Pago";
+    return '<tr><td>' + fecha(x.fecha) + '</td><td>' + tipo + (x.mora>0.005 ? '<br><span class="mut">Mora: ' + money(x.mora) + '</span>' : '') + (x.antes ? '<br><span class="mut">Antes del cambio de condiciones</span>' : '') + '</td><td class="r">' + money(x.monto) + '</td></tr>';
+  }).join("") + '</table></div>';
+  h += '</details>';
+  // Tabla de amortización
+  const tb = (p.estado === "Pagado" && liq) ? [] : (p.tabla || []);
+  if(tb.length){
+    const sig = tb.findIndex(function(f){ return !f.pagada; });
+    h += '<details><summary>Tabla de amortización</summary><p class="mut" style="margin:8px 0 0;">Montos en lempiras.</p><div class="scroll"><table class="tb"><tr><th>#</th><th>Fecha</th><th class="r">Cuota</th><th class="r">Interés</th><th class="r">Capital</th><th class="r">Saldo</th></tr>'
+       + tb.map(function(f,i){
+           return '<tr class="' + (f.pagada?"pg":(i===sig?"sig":"")) + '"><td>' + f.n + '</td><td class="nw">' + fechaC(f.fecha) + '</td><td class="r">' + num(f.cuota) + '</td><td class="r">' + num(f.interes) + '</td><td class="r">' + num(f.abono) + ((f.abono - (f.cuota - f.interes)) > 0.005 && f.pagada ? '<br><span class="mut" style="font-size:10px;">incl. abono ' + num(f.abono - (f.cuota - f.interes)) + '</span>' : '') + '</td><td class="r">' + num(f.saldo) + '</td></tr>';
+         }).join("") + '</table></div>' + (p.tablaRecortada ? '<p class="mut">Se muestran las primeras ' + tb.length + ' cuotas.</p>' : '') + '</details>';
+  }
+  return h + '</div>';
+}
+
+function pintar(r){
+  const d = r.datos || {};
+  document.getElementById("hNeg").textContent = d.negocioNombre || "Portal del cliente";
+  document.getElementById("hTit").textContent = "Hola, " + String(r.nombre||"").split(" ")[0];
+  document.title = (d.negocioNombre ? d.negocioNombre + " · " : "") + "Mis préstamos";
+  const ps = d.prestamos || [];
+  const activos = ps.filter(function(p){ return p.estado === "Activo" || p.estado === "Vencido"; });
+  const otros = ps.filter(function(p){ return !(p.estado === "Activo" || p.estado === "Vencido"); });
+  let h = "";
+  if(!ps.length) h = '<div class="card center"><p style="margin:0;">No tiene préstamos registrados por ahora.</p></div>';
+  h += activos.map(tarjeta).join("");
+  if(otros.length) h += '<p class="mut" style="margin:18px 4px 8px;font-weight:700;">Préstamos anteriores</p>' + otros.map(tarjeta).join("");
+  document.getElementById("vDatos").innerHTML = h;
+  document.getElementById("vLogin").classList.add("hide");
+  document.getElementById("vDatos").classList.remove("hide");
+  document.getElementById("btnAct").classList.remove("hide");
+  document.getElementById("pie").textContent = "Información actualizada por su prestamista el " + hace(r.actualizado).replace(/\.$/,"") + ". Esta página es solo de consulta.";
+}
+
+try{ const c = localStorage.getItem("jr_portal_cod"); if(c) document.getElementById("cod").value = c; }catch(e){}
+if(!NEGOCIO) document.getElementById("err").textContent = "Este enlace no es válido. Pídale a su prestamista que se lo envíe de nuevo.";
+document.getElementById("pin").addEventListener("keydown", function(e){ if(e.key === "Enter") entrar(); });
+document.addEventListener("visibilitychange", function(){ if(!document.hidden && sesion) consultar(false); });
+</script>
+</body>
+</html>
