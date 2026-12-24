@@ -1059,7 +1059,7 @@
   /* ===== 1.42.5: campo de clave de ingreso igual al de crear clave ===== */
   #claveInicio:not(:placeholder-shown),#claveAjustes:not(:placeholder-shown){font-size:20px;letter-spacing:.25em;}
 
-  /* v1.51.0 · Tipografía y números */
+  /* v1.51.1 · Tipografía y números */
   /* 1) Cifras de ancho fijo en toda la app: los montos quedan alineados en columnas, listas y tablas */
   body, input, select, textarea, button{font-variant-numeric:tabular-nums lining-nums;}
   /* 3) Decimales suaves en los montos grandes ("L 52,500" y ".00" más pequeño y tenue) */
@@ -1417,7 +1417,7 @@ function fmtFechaSms(dateStr){
 }
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.51.0";
+const JR_VERSION = "1.51.1";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -2388,7 +2388,7 @@ function renderBloqueo(){
   // Pantalla de ingreso: siempre aparece al abrir. Orden: logo, saludo + fecha, botón "Ingresar" y,
   // si hay clave, el enlace "¿Olvidaste tu clave?". Sin clave, "Ingresar" entra directo. Con huella se
   // pide la huella; si no, la clave en una tarjeta flotante (ver entrarBloqueo).
-  const campoClave = `<input id="claveInicio" type="password" inputmode="${modoClave()}" placeholder="Clave" autocomplete="off" class="input-clave-bloqueo bq-campo">`;
+  const campoClave = `<input id="claveInicio" type="text" inputmode="${modoClave()}" placeholder="Clave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" class="input-clave-bloqueo bq-campo" style="-webkit-text-security:disc;">`;
   let tarjeta = "";
   if(modo === "elegir"){
     tarjeta = bqTarjeta(`
@@ -2441,7 +2441,11 @@ function renderBloqueo(){
     // con Enter también (útil en contraseñas con letras).
     inp.addEventListener("input", ()=>{
       const largoClave = Number(state.config.pinLargo) || 0;
-      if(largoClave>0 && inp.value.length===largoClave) verificarClaveInicio();
+      if(largoClave>0 && inp.value.length===largoClave){
+        // El cálculo de la clave pesa un momento en el celular: se espera a que se dibuje el último
+        // punto para que no parezca que el teclado se atrasa.
+        requestAnimationFrame(function(){ setTimeout(verificarClaveInicio, 30); });
+      }
     });
     inp.addEventListener("keydown", (e)=>{ if(e.key==="Enter") verificarClaveInicio(); });
   } else if(modo === "crear"){
