@@ -1330,6 +1330,7 @@ const JR_REBLOQUEO_MS = 60 * 1000;
       ).map(function(c){ return { id: c.id, valor: c.value, marcado: c.checked }; });
     }
     desbloqueado = false;
+    window._ajustesOk = false;   // al bloquearse la app, Ajustes vuelve a pedir la clave
     try{ sessionStorage.removeItem(jrKey("jr_desbloqueado")); }catch(e){}
   }
   // Sin tocar la app durante el mismo tiempo, con la pantalla a la vista, también se bloquea sola.
@@ -1417,7 +1418,7 @@ function fmtFechaSms(dateStr){
 }
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.51.1";
+const JR_VERSION = "1.52.0";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -2260,12 +2261,13 @@ function jrCoincide(valor, guardado){
   return jrDerivar(String(valor), partes[1]) === partes[2];
 }
 function jrPonerClave(clave){
+  window._ajustesOk = false;
   state.config.pin = jrProtegerTexto(clave);
   state.config.pinLargo = clave.length;
   state.config.pinNumerico = /^\d+$/.test(clave);
 }
 function jrPonerRecuperacion(palabra){ state.config.pinRecovery = jrProtegerTexto(String(palabra).trim().toLowerCase()); }
-function jrQuitarClave(){ state.config.pin = ""; state.config.pinRecovery = ""; delete state.config.pinLargo; delete state.config.pinNumerico; }
+function jrQuitarClave(){ window._ajustesOk = false; state.config.pin = ""; state.config.pinRecovery = ""; delete state.config.pinLargo; delete state.config.pinNumerico; }
 // Una sola vez: la clave y la palabra que ya estaban guardadas tal cual se convierten solas.
 function jrMigrarClaveGuardada(){
   const c = state.config, antes = c.pin;
@@ -2365,6 +2367,7 @@ async function usarHuellaAjustes(){
   try{
     const resultado = await pedirHuella();
     if(resultado){
+      window._ajustesOk = true;
       state.vista = "ajustes";
       state._errorClaveAjustes = false;
       render();
@@ -2442,7 +2445,7 @@ function renderBloqueo(){
     inp.addEventListener("input", ()=>{
       const largoClave = Number(state.config.pinLargo) || 0;
       // Se verifica en el acto (como en la beta): el último punto ni llega a dibujarse y entra directo.
-      if(largoClave>0 && inp.value.length===largoClave) verificarClaveInicio();
+      if(largoClave>0 && inp.value.length===largoClave){ jrOcultarClave(inp); verificarClaveInicio(); }
     });
     inp.addEventListener("keydown", (e)=>{ if(e.key==="Enter") verificarClaveInicio(); });
   } else if(modo === "crear"){
@@ -2537,6 +2540,9 @@ function olvideMiClave(){
       : "Si no tienes un respaldo guardado (archivo .json) ni la nube configurada, borrar los datos del sitio para quitar la clave también borrará tus clientes y préstamos guardados solo en este dispositivo. Revisa primero si tienes un respaldo antes de hacerlo.")
   );
 }
+// Al completar la clave se oculta el campo en el acto (antes de revisarla), para que el último
+// dígito no llegue a verse ni un instante. Si la clave es incorrecta, la pantalla se vuelve a dibujar.
+function jrOcultarClave(el){ try{ el.style.visibility = "hidden"; }catch(e){} }
 function verificarClaveInicio(){
   const inp = document.getElementById("claveInicio");
   const val = (inp ? inp.value : "").trim();
@@ -2622,6 +2628,7 @@ function verificarClaveAjustes(){
   const inp = document.getElementById("claveAjustes");
   const val = (inp ? inp.value : "").trim();
   if(val !== "" && jrCoincide(val, state.config.pin)){
+    window._ajustesOk = true;
     state.vista = "ajustes";
     state._errorClaveAjustes = false;
     render();
@@ -2653,7 +2660,7 @@ function viewAjustesClave(){
     </p>
     <div class="jr-splash-sub bq-tarjeta" style="position:relative;width:100%;text-align:center;">
       <p class="bq-tit">Ingrese clave</p>
-      <input id="claveAjustes" type="text" inputmode="${modoClave()}" placeholder="Clave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" style="-webkit-text-security:disc;" class="input-clave-bloqueo bq-campo" onkeydown="if(event.key==='Enter') verificarClaveAjustes();" oninput="const l=Number(state.config.pinLargo)||0; if(l>0 && this.value.length===l) verificarClaveAjustes();">
+      <input id="claveAjustes" type="text" inputmode="${modoClave()}" placeholder="Clave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" style="-webkit-text-security:disc;" class="input-clave-bloqueo bq-campo" onkeydown="if(event.key==='Enter') verificarClaveAjustes();" oninput="const l=Number(state.config.pinLargo)||0; if(l>0 && this.value.length===l){ jrOcultarClave(this); verificarClaveAjustes(); }">
       ${state._errorClaveAjustes ? `<p class="bq-error">Clave incorrecta.</p>` : ""}
       ${tieneHuella ? `<button type="button" class="bq-link" onclick="usarHuellaAjustes()">Usar huella o Face ID</button>` : ""}
       <button type="button" class="bq-link" onclick="olvideMiClave()">¿Olvidaste tu clave?</button>
@@ -8558,7 +8565,8 @@ function viewEstadisticas(){
 // ==========================================================================================
 function abrirAjustes(seccion){
   state.tab = "inicio";
-  state.vista = (state.config.pin && state.config.pedirClaveEnAjustes!==false) ? "ajustesClave" : "ajustes";
+  // La clave de Ajustes se pide una sola vez mientras la app siga abierta (sin bloquearse).
+  state.vista = (state.config.pin && state.config.pedirClaveEnAjustes!==false && !window._ajustesOk) ? "ajustesClave" : "ajustes";
   state._reporteDesdeInicio = false;
   state._errorClaveAjustes = false;
   state._huellaAjustesYaIntentada = false;
