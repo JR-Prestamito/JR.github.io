@@ -1059,7 +1059,7 @@
   /* ===== 1.42.5: campo de clave de ingreso igual al de crear clave ===== */
   #claveInicio:not(:placeholder-shown),#claveAjustes:not(:placeholder-shown){font-size:20px;letter-spacing:.25em;}
 
-  /* v1.51.1 · Tipografía y números */
+  /* v1.51.2 · Tipografía y números */
   /* 1) Cifras de ancho fijo en toda la app: los montos quedan alineados en columnas, listas y tablas */
   body, input, select, textarea, button{font-variant-numeric:tabular-nums lining-nums;}
   /* 3) Decimales suaves en los montos grandes ("L 52,500" y ".00" más pequeño y tenue) */
@@ -1417,7 +1417,7 @@ function fmtFechaSms(dateStr){
 }
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.51.1";
+const JR_VERSION = "1.51.2";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -1919,7 +1919,7 @@ function mostrarPrompt(mensaje, cb, opciones){
     <div class="jr-modal-overlay">
       <div class="jr-modal-card">
         <p class="jr-modal-msg">${jrEscapeHtml(mensaje)}</p>
-        <input id="jr-modal-input" type="${opciones.tipo||"text"}"${opciones.teclado ? ` inputmode="${opciones.teclado}"` : ""} value="${jrEscapeHtml(opciones.valorInicial||"")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid #E5E1D8;margin-bottom:14px;font-size:16px;box-sizing:border-box;" onkeydown="if(event.key==='Enter'){ event.preventDefault(); jrModalOk(); }">
+        <input id="jr-modal-input" type="${opciones.tipo==="password" ? "text" : (opciones.tipo||"text")}"${opciones.teclado ? ` inputmode="${opciones.teclado}"` : ""}${opciones.tipo==="password" ? ` autocapitalize="off" autocorrect="off" spellcheck="false"` : ""} value="${jrEscapeHtml(opciones.valorInicial||"")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid #E5E1D8;margin-bottom:14px;font-size:16px;box-sizing:border-box;${opciones.tipo==="password" ? "-webkit-text-security:disc;" : ""}" onkeydown="if(event.key==='Enter'){ event.preventDefault(); jrModalOk(); }">
         <div class="flexrow">
           <button class="btn btn-outline" onclick="jrModalCancel()">${jrEscapeHtml(opciones.textoCancelar||"Cancelar")}</button>
           <button class="btn btn-gold" onclick="jrModalOk()">${jrEscapeHtml(opciones.textoAceptar||"Aceptar")}</button>
@@ -2656,7 +2656,7 @@ function viewAjustesClave(){
     </p>
     <div class="jr-splash-sub bq-tarjeta" style="position:relative;width:100%;text-align:center;">
       <p class="bq-tit">Ingrese clave</p>
-      <input id="claveAjustes" type="password" inputmode="${modoClave()}" placeholder="Clave" autocomplete="off" class="input-clave-bloqueo bq-campo" onkeydown="if(event.key==='Enter') verificarClaveAjustes();" oninput="const l=String(state.config.pin||'').length; if(l>0 && this.value.length===l) verificarClaveAjustes();">
+      <input id="claveAjustes" type="text" inputmode="${modoClave()}" placeholder="Clave" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" style="-webkit-text-security:disc;" class="input-clave-bloqueo bq-campo" onkeydown="if(event.key==='Enter') verificarClaveAjustes();" oninput="const l=Number(state.config.pinLargo)||0; if(l>0 && this.value.length===l) requestAnimationFrame(function(){ setTimeout(verificarClaveAjustes, 30); });">
       ${state._errorClaveAjustes ? `<p class="bq-error">Clave incorrecta.</p>` : ""}
       ${tieneHuella ? `<button type="button" class="bq-link" onclick="usarHuellaAjustes()">Usar huella o Face ID</button>` : ""}
       <button type="button" class="bq-link" onclick="olvideMiClave()">¿Olvidaste tu clave?</button>
