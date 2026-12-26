@@ -1418,7 +1418,7 @@ function fmtFechaSms(dateStr){
 }
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.52.0";
+const JR_VERSION = "1.52.2";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -2742,6 +2742,8 @@ document.documentElement.setAttribute("data-inicio", state.config.estiloInicio =
     renderBloqueo();
     return;
   }
+  // Si Ajustes ya se abrió con la clave en esta sesión, volver con "atrás" no vuelve a pedirla.
+  if(state.vista==="ajustesClave" && state.tab==="inicio" && (window._ajustesOk || !state.config.pin)) state.vista = "ajustes";
   guardarNav();
   autoCargarNubeAlAbrir();
   // Guarda qué campo tenía el foco (y la posición del cursor) antes de reconstruir el DOM.
@@ -8705,7 +8707,7 @@ function viewAjustes(){
   <div class="row-card" style="display:block;" id="sec-nombre-negocio">
     <p style="font-weight:600;margin:0 0 4px;">Nombre del negocio</p>
     <p class="hint nota-ayuda" style="margin:0 0 10px;">Aparece en el encabezado, los recibos y los reportes. Cámbialo si vas a usar esta app para otro negocio.</p>
-    <label style="margin-bottom:0;"><span>Nombre</span><input id="f_nombreNegocio" placeholder="JR Prestamito" value="${state.config.nombreNegocio||""}" oninput="state.config.nombreNegocio=this.value; save(); render();"></label>
+    <label style="margin-bottom:0;"><span>Nombre</span><input id="f_nombreNegocio" placeholder="JR Prestamito" value="${state.config.nombreNegocio||""}" oninput="state.config.nombreNegocio=this.value; save({sinAutoSync:true,sinPortal:true});" onchange="save(); render();"></label>
   </div>
   <div class="row-card" style="display:block;" id="sec-apariencia">
     <p style="font-weight:600;margin:0 0 4px;">Apariencia</p>
