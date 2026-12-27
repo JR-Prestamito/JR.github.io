@@ -21,7 +21,7 @@
   body, input, button, table{font-variant-numeric:tabular-nums lining-nums;}
   header{background:var(--head);color:var(--headtx);padding:calc(14px + env(safe-area-inset-top)) 16px 16px;display:flex;align-items:center;gap:10px;}
   header .t{flex:1;min-width:0;}
-  header p{margin:0;font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--gold);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  header p{margin:0;font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   header h1{margin:2px 0 0;font-size:20px;font-weight:600;}
   header button{background:rgba(243,240,232,.12);color:var(--headtx);border:0;border-radius:12px;padding:9px 13px;font-size:14px;font-weight:600;}
   main{max-width:640px;margin:0 auto;padding:16px 16px calc(28px + env(safe-area-inset-bottom));}
@@ -242,7 +242,7 @@ function tarjeta(p){
 
 function pintar(r){
   const d = r.datos || {};
-  document.getElementById("hNeg").textContent = d.negocioNombre || "Portal del cliente";
+  document.getElementById("hNeg").textContent = d.negocioNombre || "PORTAL DEL CLIENTE";
   document.getElementById("hTit").textContent = "Hola, " + String(r.nombre||"").split(" ")[0];
   document.title = (d.negocioNombre ? d.negocioNombre + " · " : "") + "Mis préstamos";
   const ps = d.prestamos || [];
