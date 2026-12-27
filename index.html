@@ -411,7 +411,7 @@
   [data-theme="dark"] .fila-inicio, [data-theme="dark"] .tabla-card.fila-pago{background:#1B212C !important;border-left:2px solid #C9973E !important;}
 
   /* Recibo: nombre del negocio arriba del título */
-  .rc-neg{margin:0 0 2px !important;font-size:13px !important;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#1B2A4A !important;}
+  .rc-neg{margin:0 0 2px !important;font-size:13px !important;font-weight:700;letter-spacing:.6px;color:#1B2A4A !important;}
   .rc-tit{margin:0 0 14px !important;}
 
   /* Interruptores del recibo más pequeños */
@@ -1418,7 +1418,7 @@ function fmtFechaSms(dateStr){
 }
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.52.2";
+const JR_VERSION = "1.53.0";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -1786,6 +1786,7 @@ function round2(n){ return Math.round((n + Number.EPSILON) * 100) / 100; }
 // (por ejemplo, para dársela a otro prestamista con su propio negocio). Si no se ha
 // configurado nada, se usa "JR Prestamito" como antes.
 function nombreApp(){ return (state.config.nombreNegocio || "JR Prestamito").trim() || "JR Prestamito"; }
+function nombreMostrar(){ const n = nombreApp(); return state.config.nombreMayus === true ? n.toUpperCase() : n; }
 function siglasApp(){
   // Quita puntos, guiones y otros símbolos antes de sacar las iniciales, para que
   // un nombre como "J.R" o "J.R. Préstamos" dé "JR" y no "J." por el punto.
@@ -2425,6 +2426,7 @@ function renderBloqueo(){
       <div style="position:absolute;top:-60px;right:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle, rgba(201,151,62,.35) 0%, rgba(201,151,62,0) 70%);"></div>
       <div style="position:absolute;bottom:-80px;left:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle, rgba(255,255,255,.08) 0%, rgba(255,255,255,0) 70%);"></div>
       <p class="jr-splash-tag" style="position:absolute;top:24px;left:24px;color:${GOLD};font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:0;text-shadow:0 1px 3px rgba(0,0,0,.3);">Bienvenido a ${NOMBRE_MARCA}</p>
+      <p class="jr-splash-sub" style="position:absolute;top:46px;left:24px;right:24px;color:rgba(243,240,232,.78);font-size:12px;font-weight:600;letter-spacing:.02em;margin:0;">Administrador de Préstamos y Cobros</p>
       <div class="bq-logo-wrap" style="position:relative;width:120px;height:120px;display:flex;align-items:center;justify-content:center;margin:0 0 26px;">
         <div class="jr-splash-ring" style="position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(201,151,62,.45);"></div>
         <div class="jr-splash-ring" style="position:absolute;inset:14px;border-radius:50%;border:1px solid rgba(255,255,255,.15);animation-delay:.4s;"></div>
@@ -2824,8 +2826,8 @@ document.documentElement.setAttribute("data-inicio", state.config.estiloInicio =
   const tituloNuevoCliente = state.tab==="clientes" && state.vista==="nuevo" ? (state.clienteEditId ? "Editar cliente" : "Nuevo cliente") : null;
   const tituloCalculadora = state.tab==="prestamos" && state.vista==="calculadora" ? "Calculadora" : null;
   const tituloContrato = state.tab==="prestamos" && state.vista==="contrato" ? "Contrato de préstamo" : null;
-  document.title = nombreApp();
-  html += `<div><p>${nombreApp().toUpperCase()}</p><h1>${state.tab==="prestamos"&&state.vista==="cartera"?"Cartera vencida":(state.tab==="prestamos"&&state.vista==="refinanciar"?"Refinanciando":(state.tab==="prestamos"&&state.vista==="colaRecordatorio"?"Enviar recordatorios":(state.tab==="pagos"&&state.vista==="recibo"?"Recibo de pago":(state.tab==="pagos"&&state.vista==="pagosPrestamo"?"Pagos del préstamo":(tituloReporte||tituloResultados||tituloModificaciones||tituloDesembolsos||tituloHistorialPagos||tituloEstadisticas||tituloAjustes||tituloNuevoPrestamo||tituloNuevoCliente||tituloCalculadora||tituloContrato||titles[state.tab])))))}</h1></div>
+  document.title = NOMBRE_MARCA;
+  html += `<div><p>${nombreMostrar()}</p><h1>${state.tab==="prestamos"&&state.vista==="cartera"?"Cartera vencida":(state.tab==="prestamos"&&state.vista==="refinanciar"?"Refinanciando":(state.tab==="prestamos"&&state.vista==="colaRecordatorio"?"Enviar recordatorios":(state.tab==="pagos"&&state.vista==="recibo"?"Recibo de pago":(state.tab==="pagos"&&state.vista==="pagosPrestamo"?"Pagos del préstamo":(tituloReporte||tituloResultados||tituloModificaciones||tituloDesembolsos||tituloHistorialPagos||tituloEstadisticas||tituloAjustes||tituloNuevoPrestamo||tituloNuevoCliente||tituloCalculadora||tituloContrato||titles[state.tab])))))}</h1></div>
     </div>`;
   if(state.tab==="inicio" && state.vista==="lista"){
     html += `<button class="backbtn" id="btn-recargar" style="margin-right:6px;" title="Recargar" onclick="recargarApp()">${ICONS.refresh}</button>`;
@@ -5050,7 +5052,7 @@ function viewDetallePrestamo(){
     ${esIndefDetalle ? `<p class="hint nota-ayuda" style="margin:4px 0 10px;">Este préstamo es de plazo indefinido: cada período se cobra solo interés sobre el capital, sin fecha de finalización fija. La siguiente cuota aparece sola en la tabla un día después de la fecha de la anterior, se haya pagado o no — así siempre hay una cuota pendiente esperando, sin importar cuánto tiempo lleve el cliente sin pagar.</p>` : ""}
     ${(p.liquidadoAnticipado && r.liqCubiertas>0) ? `<label style="display:flex;align-items:center;gap:8px;margin:6px 0 10px;cursor:pointer;"><input type="checkbox" style="width:auto;" ${p.liqMostrarVencidas?"checked":""} onchange="mostrarVencidasLiquidacion('${p.id}', this.checked)"><span style="margin:0;font-size:13px;">Mostrar las cuotas vencidas que cubrió la liquidación</span></label>` : ""}
     <div id="tabla-imprimible" style="margin:0 -12px 16px;padding:16px 6px;">
-      <h2 class="solo-imprimir">${nombreApp().toUpperCase()}</h2>
+      <h2 class="solo-imprimir">${nombreMostrar()}</h2>
       <p class="hint solo-imprimir" style="margin:0 0 10px;">${p.codigo} · ${cli?cli.nombre:"—"} · Capital ${money(p.capital)} · Tasa ${p.tasa}% · ${p.periodo} · ${p.metodo}</p>
       <div class="tabla-card" style="margin-bottom:0;">
         <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
@@ -6507,7 +6509,7 @@ function datosRecibo(c){
   add("proximoPago","PRÓXIMO PAGO", (!pagado && r.proximaFecha) ? fmtFechaCorta(r.proximaFecha) : null);
   add("fechaTermino","FECHA TÉRMINO", (!esIndef && nCuotas) ? fmtFechaCorta(r.tabla[nCuotas-1].fecha) : null);
   return {
-    negocio: nombreApp(),
+    negocio: nombreMostrar(),
     numero: "R-"+numRecibo,
     fecha: fmtFechaRecibo(pg.fecha),
     hora: reciboOpt("hora") ? horaRecibo(pg.ts) : "",
@@ -6567,7 +6569,7 @@ function dibujarReciboCanvas(d, sinBorde){
     };
     ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
     y = 58;
-    if(dibujar){ const n = ajustar(String(d.negocio).toUpperCase(), W-2*padX, 26, 15, true); fuente(n.px,true); ctx.fillStyle = "#4a4a4a"; ctx.textAlign = "center"; ctx.fillText(n.txt, W/2, y); ctx.textAlign = "left"; }
+    if(dibujar){ const n = ajustar(String(d.negocio), W-2*padX, 26, 15, true); fuente(n.px,true); ctx.fillStyle = "#4a4a4a"; ctx.textAlign = "center"; ctx.fillText(n.txt, W/2, y); ctx.textAlign = "left"; }
     y += 54;
     if(dibujar){ fuente(38,true); ctx.fillStyle = GOLD; ctx.textAlign = "center"; ctx.fillText("RECIBO DE PAGO", W/2, y); ctx.textAlign = "left"; }
     y += 70;
@@ -6914,7 +6916,7 @@ function parrafoAbonosContrato(d){
 function parrafoIntroContrato(d){
   const cabeza = [{t:"Yo, "}, {t:d.cliente, b:true}, {t:", me comprometo a pagar la suma de "},
     {t:`${moneyContrato(d.capital)} (${numeroALetras(d.capital)})`, b:true},
-    {t:" a "}, {t:nombreApp().toUpperCase(), b:true}];
+    {t:" a "}, {t:nombreMostrar(), b:true}];
   const fechaTxt = [{t:`${d.diaDesembolsoTexto} (${d.diaDesembolso})`, b:true},
     {t:` días del mes de ${d.mesDesembolso} del año `}, {t:`${d.anioDesembolsoTexto} (${d.anioDesembolso})`, b:true}];
   if(!d.refi){
@@ -6973,7 +6975,7 @@ function generarContratoPDF(p, cli, r){
   const xL = 14, xR = 196, maxW = xR - xL;
   let y = 18;
   doc.setFontSize(14); doc.setFont("helvetica","bold");
-  doc.text(nombreApp().toUpperCase(), 105, y, {align:"center"}); y += 7;
+  doc.text(nombreMostrar(), 105, y, {align:"center"}); y += 7;
   doc.setFontSize(11);
   doc.text("CONTRATO DE PRÉSTAMO", 105, y, {align:"center"}); y += 6;
   doc.setDrawColor(190); doc.line(xL, y, xR, y); y += 9;
@@ -7561,7 +7563,7 @@ function viewReportePDF(){
   }).join("");
   return `
     <div id="reporte-imprimible" style="margin:0 -12px 16px;padding:16px 10px;">
-      <h2>${nombreApp().toUpperCase()}</h2>
+      <h2>${nombreMostrar()}</h2>
       <p class="hint" style="margin:0 0 14px;">Reporte general · ${fmtDate(hoyISO())}</p>
       <div class="grid2" style="margin-bottom:16px;">
         <div><p class="hint" style="margin:0;">Capital prestado</p><p style="font-weight:700;margin:2px 0;">${money(prestado)}</p></div>
@@ -7772,7 +7774,7 @@ function viewEstadoResultados(){
     </tr>`;
   return `
     <div id="reporte-imprimible" style="margin:0 -12px 16px;padding:16px 10px;">
-      <h2>${nombreApp().toUpperCase()}</h2>
+      <h2>${nombreMostrar()}</h2>
       <p class="hint" style="margin:0 0 14px;">Estado de resultados (base efectivo) · ${fmtDate(hoyISO())}</p>
       <p style="font-weight:700;margin:0 0 6px;">Ingresos</p>
       <div class="tabla-card">
@@ -7945,7 +7947,7 @@ function viewReporteModificaciones(){
     </tr>`).join("");
   return `
     <div id="reporte-imprimible" style="margin:0 -12px 16px;padding:16px 10px;">
-      <h2>${nombreApp().toUpperCase()}</h2>
+      <h2>${nombreMostrar()}</h2>
       <p class="hint" style="margin:0 0 14px;">Reporte de modificaciones y refinanciamientos (NIIF PYMES) · ${fmtDate(hoyISO())}</p>
       ${eventos.length===0 ? `<p class="hint">Todavía no se ha refinanciado ni modificado ningún préstamo.</p>` : `
       <div class="tabla-card">
@@ -8069,7 +8071,7 @@ function viewReporteDesembolsos(){
     </tr>`).join("");
   return `
     <div id="reporte-imprimible" style="margin:0 -12px 16px;padding:16px 10px;">
-      <h2>${nombreApp().toUpperCase()}</h2>
+      <h2>${nombreMostrar()}</h2>
       <p class="hint" style="margin:0 0 14px;">Reporte de desembolsos · ${fmtDate(hoyISO())}</p>
       ${eventos.length===0 ? `<p class="hint">Todavía no se ha desembolsado ningún préstamo.</p>` : `
       <div class="tabla-card">
@@ -8229,7 +8231,7 @@ function viewReporteHistorialPagos(){
     </tr>`).join("");
   return `
     <div id="reporte-imprimible" style="margin:0 -12px 16px;padding:16px 10px;">
-      <h2>${nombreApp().toUpperCase()}</h2>
+      <h2>${nombreMostrar()}</h2>
       <p class="hint" style="margin:0 0 14px;">Historial de pagos · ${fmtDate(hoyISO())}</p>
       ${todos.length===0 ? `<p class="hint">Todavía no se ha registrado ningún pago.</p>` : `
       <div class="tabla-card">
@@ -8708,6 +8710,7 @@ function viewAjustes(){
     <p style="font-weight:600;margin:0 0 4px;">Nombre del negocio</p>
     <p class="hint nota-ayuda" style="margin:0 0 10px;">Aparece en el encabezado, los recibos y los reportes. Cámbialo si vas a usar esta app para otro negocio.</p>
     <label style="margin-bottom:0;"><span>Nombre</span><input id="f_nombreNegocio" placeholder="JR Prestamito" value="${state.config.nombreNegocio||""}" oninput="state.config.nombreNegocio=this.value; save({sinAutoSync:true,sinPortal:true});" onchange="save(); render();"></label>
+    <label style="display:flex;align-items:center;gap:8px;margin:10px 0 0;"><input type="checkbox" id="f_nombreMayus" style="width:auto;margin:0;" ${state.config.nombreMayus===true?"checked":""} onchange="state.config.nombreMayus=this.checked; save(); render();"><span>Mostrar el nombre en MAYÚSCULAS</span></label>
   </div>
   <div class="row-card" style="display:block;" id="sec-apariencia">
     <p style="font-weight:600;margin:0 0 4px;">Apariencia</p>
@@ -9313,7 +9316,7 @@ function configNube(){
     moraBase: state.config.moraBase||"cuota", zonaHoraria: state.config.zonaHoraria||"", moneda: state.config.moneda||"HNL", simbolo: simboloMoneda(),
     reciboCampos: state.config.reciboCampos||{}, reciboCobrador: state.config.reciboCobrador||"", reciboFormaPago: state.config.reciboFormaPago||"Efectivo",
     cuentasBancarias: state.config.cuentasBancarias||[], abonoPorDias: state.config.abonoPorDias===true, contarDiaInicio: state.config.contarDiaInicio===true,
-    nombreNegocio: state.config.nombreNegocio||"", whatsappApp: state.config.whatsappApp||"",
+    nombreNegocio: state.config.nombreNegocio||"", nombreMayus: state.config.nombreMayus===true, whatsappApp: state.config.whatsappApp||"",
     mensajeRecordatorio: state.config.mensajeRecordatorio||"", mensajePendiente: state.config.mensajePendiente||"",
     mensajeSmsRecordatorio: state.config.mensajeSmsRecordatorio||"", mensajeSmsPendiente: state.config.mensajeSmsPendiente||"",
     umbralModificacionSustancial: state.config.umbralModificacionSustancial, bitacora: (state.config.bitacora||[]).slice(0,300), bitacoraLimpiadoEn: state.config.bitacoraLimpiadoEn||"",
@@ -9351,7 +9354,7 @@ function aplicarConfigNube(c){
     if(!c.portalNegocio) return;   // esa copia no tenía portal: se conserva el de este celular
     if(c[k]!==undefined) state.config[k] = c[k];
   });
-  ["moraModo","moraBase","zonaHoraria","moneda","reciboCampos","reciboCobrador","reciboFormaPago","cuentasBancarias","contarDiaInicio","abonoPorDias","nombreNegocio","whatsappApp","mensajeRecordatorio","mensajePendiente","mensajeSmsRecordatorio","mensajeSmsPendiente"].forEach(k=>{ if(c[k]!==undefined) state.config[k] = c[k]; });
+  ["moraModo","moraBase","zonaHoraria","moneda","reciboCampos","reciboCobrador","reciboFormaPago","cuentasBancarias","contarDiaInicio","abonoPorDias","nombreNegocio","nombreMayus","whatsappApp","mensajeRecordatorio","mensajePendiente","mensajeSmsRecordatorio","mensajeSmsPendiente"].forEach(k=>{ if(c[k]!==undefined) state.config[k] = c[k]; });
 }
 function verOcultarClaveSync(){
   const el = document.getElementById("f_syncKey");
