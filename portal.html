@@ -65,7 +65,7 @@
 </head>
 <body>
 <header>
-  <div class="t"><p id="hNeg">Portal del cliente</p><h1 id="hTit">Mi estado de préstamos</h1></div>
+  <div class="t"><p id="hNeg">PORTAL DEL CLIENTE</p><h1 id="hTit">Mi estado de préstamos</h1></div>
   <button id="btnAct" class="hide" onclick="consultar(true)">Actualizar</button>
 </header>
 <main>
@@ -242,7 +242,7 @@ function tarjeta(p){
 
 function pintar(r){
   const d = r.datos || {};
-  document.getElementById("hNeg").textContent = d.negocioNombre || "PORTAL DEL CLIENTE";
+  document.getElementById("hNeg").textContent = d.negocioNombre || "Portal del cliente";
   document.getElementById("hTit").textContent = "Hola, " + String(r.nombre||"").split(" ")[0];
   document.title = (d.negocioNombre ? d.negocioNombre + " · " : "") + "Mis préstamos";
   const ps = d.prestamos || [];
