@@ -242,7 +242,7 @@ function tarjeta(p){
 
 function pintar(r){
   const d = r.datos || {};
-  document.getElementById("hNeg").textContent = d.negocioNombre || "Portal del cliente";
+  document.getElementById("hNeg").textContent = d.negocioNombre || "PORTAL DEL CLIENTE";
   document.getElementById("hTit").textContent = "Hola, " + String(r.nombre||"").split(" ")[0];
   document.title = (d.negocioNombre ? d.negocioNombre + " · " : "") + "Mis préstamos";
   const ps = d.prestamos || [];
