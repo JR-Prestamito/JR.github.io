@@ -2003,7 +2003,7 @@ function portalHash(t){
   return 4294967296 * (2097151 & h2) + (h1>>>0);
 }
 function portalPinDe(c){ return String(1000 + portalHash((state.config.portalSecreto||"") + "|" + c.codigo + "|" + (c.portalPinN||0)) % 9000); }
-function portalNombreNegocio(){ return ((state.config.nombreNegocio||"").trim()) || "JR Prestamito"; }
+function portalNombreNegocio(){ return nombreMostrar(); }
 function portalDatosPrestamo(p){
   const r = resumen(p), hoy = hoyISO(), LIM = 120;
   const atraso = r.proximaFecha ? diasAtraso(r.proximaFecha, hoy) : 0;
