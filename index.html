@@ -1069,6 +1069,24 @@
   b, strong{font-weight:600;}
   .avatar,.v3-sec,.est-pill,.est-pos,.aj-fila .aj-tx,.est-mas summary,.est-ag-f .m,.ini-ring b,.est-h-pie b,.est-dona-leyenda b,.ini-prog-t b,.pg-sec>summary b,.aj-grupo>summary,.est-l-tot,.est .est-mes-g.sel .est-mes,.ini-saludo b,.est-ag.hay .est-fila-t span::after{font-weight:600;}
   .ini-bars .hoy small{font-weight:700;}
+  /* Subtítulos en tarjeta, fijos al desplazarse */
+  html body #app .panel-lista .grp-det>summary.section-title, html body #app .panel-lista>p.section-title:not(.pg-tit){
+    position:sticky;top:calc(var(--header-h,78px) + var(--fijo-h,0px) - 2px);z-index:380;
+    background:#FBF9F4;border:1px solid #E5E1D8;border-left:3px solid var(--c,#00796A);border-radius:12px;
+    padding:13px 12px !important;box-shadow:0 4px 10px -6px rgba(0,0,0,.35);display:flex;align-items:center;gap:8px;}
+  html[data-theme="dark"] body #app .panel-lista .grp-det>summary.section-title, html[data-theme="dark"] body #app .panel-lista>p.section-title:not(.pg-tit){background:#1B212C;border-color:rgba(255,255,255,.14);border-left-color:var(--c,#80CBC4);}
+  html body #app .panel-lista .grp-det>summary.section-title::before, html body #app .panel-lista>p.section-title:not(.pg-tit)::before{display:none;}
+  .st-venc{--c:#B0392F;} .st-act{--c:#00796A;} .st-pag{--c:#C9973E;} .st-ref{--c:#5A78B0;}
+  #app .grp-det>summary .g-n{flex:none;min-width:24px;padding:2px 7px;border-radius:20px;background:var(--c);color:#fff;font-size:12px;text-align:center;letter-spacing:0;box-sizing:border-box;}
+  #app .grp-det>summary .g-t{flex:none;font-size:13px;letter-spacing:0;text-transform:none;}
+  /* Pagos conserva su diseño: los subtítulos solo se quedan fijos */
+  html body #app .panel-lista>p.section-title.pg-tit, html body #app .pg-card .pg-sec>summary{
+    position:sticky;top:calc(var(--header-h,78px) + var(--fijo-h,0px) - 2px);z-index:380;}
+  html body #app .panel-lista>p.section-title.pg-tit{background:var(--cream);padding-top:8px;padding-bottom:8px;}
+  html body #app .pg-card .pg-sec>summary{background:#FBF9F4;}
+  html[data-theme="dark"] body #app .pg-card .pg-sec>summary{background:#1B212C;}
+  html[data-theme="dark"] body #app .panel-lista>p.section-title.pg-tit{background:#12161F;}
+  #app .pg-card{overflow:visible;}
 </style>
 </head>
 <body>
@@ -1419,7 +1437,7 @@ function fmtFechaSms(dateStr){
 }
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.53.5";
+const JR_VERSION = "1.53.6";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -4428,7 +4446,7 @@ function viewPrestamos(){
     if(g.lista.length===0) return;
     const _bq = (state.qPrestamos||"").trim() !== "";
     const _def = !_bq && (window._abiertos||{})["prestamos|lista|"] === undefined && g.cls === "st-venc";
-    html += `<div class="panel-prox panel-lista"><details class="grp-det" data-k="grp-${g.cls}" ${_bq ? 'data-busq="1" open' : (_def ? "open" : "")}><summary class="section-title dorado ${g.cls}"><span>${g.label} (${g.lista.length})</span></summary>`;
+    html += `<div class="panel-prox panel-lista"><details class="grp-det" data-k="grp-${g.cls}" ${_bq ? 'data-busq="1" open' : ""}><summary class="section-title dorado ${g.cls}"><span class="g-n">${g.lista.length}</span><span>${g.label}</span>${g.cls==="st-venc"||g.cls==="st-act" ? `<span class="g-t">${money(g.lista.reduce((t,p)=>t+(Number(resumen(p).saldoPendiente)||0),0))}</span>` : ""}</summary>`;
     g.lista.forEach(p=>{ html += filaPrestamo(p); });
     html += `</details></div>`;
   });
@@ -6121,9 +6139,9 @@ function viewPagos(){
         <div><p class="hint" style="margin:0 0 2px;white-space:nowrap;">Total cobrado</p><p style="font-size:13px;font-weight:700;margin:0;">${money(totalGeneral)}</p></div>${desgloseNeto?`<p class="hint" style="grid-column:1/-1;margin:0;font-size:11px;">${desgloseNeto}</p>`:""}
       </div>
     </div></div>
-    <div class="tabla-card fila-pago" style="cursor:default;">
+    <div class="tabla-card fila-pago pg-card" style="cursor:default;">
       <div style="padding:12px 16px;">
-        ${vigentes.length ? `<details class="pg-sec" data-k="pgv-${p.id}" open><summary><span>Pagos vigentes (${vigentes.length})</span><b>${money(totalVigente)}</b></summary>${vigentes.map(pg=>filaVigente(p,pg,vigentes)).join("")}</details>` : ""}
+        ${vigentes.length ? `<details class="pg-sec" data-k="pgv-${p.id}"><summary><span>Pagos vigentes (${vigentes.length})</span><b>${money(totalVigente)}</b></summary>${vigentes.map(pg=>filaVigente(p,pg,vigentes)).join("")}</details>` : ""}
         ${archivados.length ? `<details class="pg-sec" data-k="pga-${p.id}"><summary><span>De antes de modificar (${archivados.length})</span><b>${money(totalArchivado)}</b></summary>${archivados.map(pg=>filaArchivada(p,pg,archivados)).join("")}</details>` : ""}
       </div>
     </div>`;
@@ -6146,7 +6164,7 @@ function viewPagos(){
   return `<div class="toprow buscador" style="margin-bottom:16px;">
     <input id="buscarPagos" style="flex:1;" placeholder="Buscar pago por cliente o código" value="${jrEscapeHtml(state.qPagos||"")}" oninput="state.qPagos=this.value; render()">
   </div>
-  <div class="panel-prox panel-lista"><p class="section-title dorado">Pagos por préstamo (${visibles.length})</p>${visibles.map(t=>t.fila).join("") || '<p class="empty">No hay pagos que coincidan con la búsqueda.</p>'}</div>`;
+  <div class="panel-prox panel-lista"><p class="section-title dorado pg-tit">Pagos por préstamo (${visibles.length})</p>${visibles.map(t=>t.fila).join("") || '<p class="empty">No hay pagos que coincidan con la búsqueda.</p>'}</div>`;
 }
 function eliminarPago(prestamoId, pagoId){
   const p = state.prestamos.find(x=>x.id===prestamoId);
@@ -10192,6 +10210,26 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     if(e.key==="Escape") cerrar();
     else if(esSel(e.target) && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); abrir(e.target); }
   },true);
+})();
+</script>
+<script>
+// Altura de lo que ya está fijo arriba (buscador o resumen), para pegar los subtítulos justo debajo.
+(function(){
+  const app = document.getElementById("app"); if(!app) return;
+  function medir(){
+    const f = app.querySelector(".toprow.buscador, .resumen-fijo");
+    document.documentElement.style.setProperty("--fijo-h", (f ? f.offsetHeight : 0) + "px");
+  }
+  new MutationObserver(()=>requestAnimationFrame(medir)).observe(app, {childList:true, subtree:true});
+  window.addEventListener("resize", medir); medir();
+  // Al abrir o cerrar desde un subtítulo fijo, la sección queda a la vista.
+  app.addEventListener("click", function(e){
+    const s = e.target.closest(".grp-det>summary, .pg-sec>summary"); if(!s) return;
+    setTimeout(function(){
+      const d = s.parentElement, h = parseFloat(getComputedStyle(s).top) || 0, y = d.getBoundingClientRect().top;
+      if(y < h) window.scrollBy(0, y - h - 6);
+    }, 40);
+  });
 })();
 </script>
 </body>
