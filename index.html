@@ -1437,7 +1437,7 @@ function fmtFechaSms(dateStr){
 }
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.53.8";
+const JR_VERSION = "1.53.10";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -6025,6 +6025,12 @@ function liquidarAnticipado(id){
     { textoAceptar:"Registrar y cerrar" }
   );
 }
+function masRecientePrimero(lista){
+  return lista.map((pg,i)=>({pg,i})).sort((a,b)=>
+    String(b.pg.fecha||"").localeCompare(String(a.pg.fecha||"")) ||
+    String(b.pg.ts||"").localeCompare(String(a.pg.ts||"")) || (b.i-a.i)
+  ).map(x=>x.pg);
+}
 function viewPagos(){
   if(state.vista==="recibo") return viewRecibo();
   // Una tarjeta POR PRÉSTAMO (no por cliente) — así cada una trae su propio resumen de
@@ -6085,11 +6091,10 @@ function viewPagos(){
     const nombre = cli?cli.nombre:"—";
     const r = resumen(p);
 
-    const vigentes = (p.pagos||[]).slice().sort((a,b)=> new Date(b.fecha)-new Date(a.fecha));
+    const vigentes = masRecientePrimero(p.pagos||[]);
     const totalVigente = vigentes.reduce((s,pg)=>s+(Number(pg.monto)||0)+(Number(pg.mora)||0),0);
 
-    const archivados = (p.modificaciones||[]).flatMap(m=>m.pagosPrevios||[])
-      .slice().sort((a,b)=> new Date(b.fecha)-new Date(a.fecha));
+    const archivados = masRecientePrimero((p.modificaciones||[]).flatMap(m=>m.pagosPrevios||[]));
     const totalArchivado = archivados.reduce((s,pg)=>s+(Number(pg.monto)||0)+(Number(pg.mora)||0),0);
 
     const totalGeneral = totalVigente + totalArchivado;
@@ -6510,7 +6515,8 @@ function datosRecibo(c){
   let moraPend = 0;
   // La mora de hoy solo tiene sentido en el recibo del último pago; en recibos viejos no se
   // suma, porque no corresponde a lo que había en esa fecha.
-  const esUltimoPago = (p.pagos||[]).length>0 && ((p.pagos[p.pagos.length-1].id===pg.id) || (abonoLigado && p.pagos[p.pagos.length-1].id===abonoLigado.id));
+  const ultimo = masRecientePrimero(p.pagos||[])[0];
+  const esUltimoPago = !!ultimo && (ultimo.id===pg.id || !!(abonoLigado && ultimo.id===abonoLigado.id));
   if(!reciboOpt("excluirMora") && esUltimoPago){
     try{ moraPend = calcularPendiente(p, resumen(p), false).mora || 0; }catch(e){}
   }
@@ -6525,7 +6531,8 @@ function datosRecibo(c){
   add("mora","MORA", mora>0 ? money(mora) : null, true);
   add("capitalPend","CAPITAL PENDIENTE", money(r.capitalPendiente||0));
   add("balance","SALDO PENDIENTE", money((r.saldoPendiente||0) + moraPend));
-  add("proximoPago","PRÓXIMO PAGO", (!pagado && r.proximaFecha) ? fmtFechaCorta(r.proximaFecha) : null);
+  const hoy = esUltimoPago ? resumen(p) : null;
+  add("proximoPago","PRÓXIMO PAGO", (hoy && hoy.estado!=="Pagado" && hoy.estado!=="Refinanciado" && hoy.proximaFecha) ? fmtFechaCorta(hoy.proximaFecha) : null);
   add("fechaTermino","FECHA TÉRMINO", (!esIndef && nCuotas) ? fmtFechaCorta(r.tabla[nCuotas-1].fecha) : null);
   return {
     negocio: nombreMostrar(),
