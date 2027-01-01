@@ -1437,7 +1437,7 @@ function fmtFechaSms(dateStr){
 }
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.53.10";
+const JR_VERSION = "1.53.11";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -2755,6 +2755,7 @@ function cambiarTamanoLetra(v){
 // 7. Dibujo de pantalla y navegación
 // ==========================================================================================
 function render(){
+  if(window._fechaPago && !(state.tab==="prestamos" && state.vista==="detalle" && state.seleccionId===window._fechaPago.id)) window._fechaPago = null;
   sincronizarTemaAuto();
   document.documentElement.setAttribute("data-theme", state.config.temaOscuro ? "dark" : "light");
 document.documentElement.setAttribute("data-inicio", state.config.estiloInicio === "marino" ? "marino" : "verde");
@@ -4969,7 +4970,8 @@ function viewDetallePrestamo(){
     if(sig && Math.abs(sig.cuota - r.cuotaActual.cuota) > 0.01) cuotaLuego = sig;
   }
 
-  const pendiente = calcularPendiente(p, r);
+  const fechaSel = (window._fechaPago && window._fechaPago.id===p.id && window._fechaPago.fecha) || hoyISO();
+  const pendiente = calcularPendiente(p, r, false, fechaSel);   // mora y vencidas a la fecha en que pagó
   const pendienteRecordatorio = calcularPendiente(p, r, true);
   if((window._moraOff||{})[p.id]) pendienteRecordatorio.mora = 0;   // casilla "Cobrar la mora" desmarcada: el aviso tampoco la incluye
   const sugerido = pendiente.monto;
@@ -5033,7 +5035,7 @@ function viewDetallePrestamo(){
         <input type="text" inputmode="decimal" id="montoPago" value="${(moraCalc>0 && !(window._moraOff||{})[p.id]) ? round2(sugerido+moraCalc).toFixed(2) : ""}" placeholder="${sugerido.toFixed(2)}">
         <button class="btn btn-gold" style="width:auto;padding:0 18px;" onclick="registrarPago('${p.id}')">Pagar</button>
       </div>
-      <label style="display:block;margin:10px 0 0;"><span style="font-size:12px;color:#6B7080;">Fecha del pago</span><input type="date" id="fechaPago" value="${hoyISO()}" max="${hoyISO()}"></label>
+      <label style="display:block;margin:10px 0 0;"><span style="font-size:12px;color:#6B7080;">Fecha del pago</span><input type="date" id="fechaPago" value="${fechaSel}" max="${hoyISO()}" onchange="window._fechaPago={id:'${p.id}',fecha:this.value}; render();"></label>
       <label style="display:block;margin:10px 0 0;"><span style="font-size:12px;color:#6B7080;">Forma de pago</span>
         <select id="formaPago" onchange="state.config.reciboFormaPago=this.value; save();">
           ${["Efectivo","Transferencia","Depósito","Cheque","Otro"].map(o=>`<option ${((state.config.reciboFormaPago||"Efectivo")===o)?"selected":""}>${o}</option>`).join("")}
@@ -5790,7 +5792,8 @@ function interesPorDias(p, r, fechaRef){
 function registrarPago(id){
   const p = state.prestamos.find(x=>x.id===id);
   const r = resumen(p);
-  const pendiente = calcularPendiente(p, r);
+  const fSel = (document.getElementById("fechaPago")||{}).value || hoyISO();
+  const pendiente = calcularPendiente(p, r, false, fSel);
   let mora = pendiente.mora;
   if(mora>0){
     const chk = document.getElementById("incluirMora");
