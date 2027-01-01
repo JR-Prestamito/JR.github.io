@@ -1437,7 +1437,7 @@ function fmtFechaSms(dateStr){
 }
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.53.6";
+const JR_VERSION = "1.53.7";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -3454,7 +3454,7 @@ function viewClientes(){
   <div class="fab-wrap"><button class="fab" title="Nuevo cliente" onclick="abrirFormCliente(null)">+</button></div>`;
 
   if(filtrados.length===0) html += `<p class="empty">No hay clientes todavía.</p>`;
-  if(filtrados.length>0) html += `<div class="panel-prox panel-lista"><p class="section-title dorado">Clientes (${filtrados.length})</p>`;
+  if(filtrados.length>0) html += `<div class="panel-prox panel-lista"><p class="section-title dorado pg-tit">Clientes (${filtrados.length})</p>`;
   filtrados.forEach(c=>{
     html += `<div class="row-card fila-inicio" style="cursor:pointer;" onclick="abrirFormCliente('${c.id}')">
       <div class="flex-gap"><div class="avatar">${c.nombre.slice(0,2).toUpperCase()}</div>
@@ -5462,7 +5462,7 @@ function viewCartera(){
     .sort((a,b)=> b.atraso - a.atraso);
 
   if(vencidos.length===0 && prox.length===0){
-    return `<div class="panel-prox panel-lista"><p class="section-title dorado">Cartera vencida</p><p class="empty">No tienes cuotas vencidas ni próximas a vencer. 🎉</p></div>`;
+    return `<div class="panel-prox panel-lista"><p class="section-title dorado pg-tit">Cartera vencida</p><p class="empty">No tienes cuotas vencidas ni próximas a vencer. 🎉</p></div>`;
   }
 
   let html = "";
@@ -5482,7 +5482,7 @@ function viewCartera(){
     grupos.forEach(g=>{
       const enGrupo = vencidos.filter(x=> x.atraso>=g.min && x.atraso<=g.max);
       if(enGrupo.length===0) return;
-      html += `<div class="panel-prox panel-lista"><p class="section-title dorado">${g.label} (${enGrupo.length})</p>`;
+      html += `<div class="panel-prox panel-lista"><p class="section-title dorado pg-tit">${g.label} (${enGrupo.length})</p>`;
       enGrupo.forEach(({p, r, atraso})=>{
         const cli = state.clientes.find(c=>c.id===p.clienteId);
         const nVencCard = cuotasVencidas(r);
@@ -5510,7 +5510,7 @@ function viewCartera(){
   }
 
   if(prox.length>0){
-    html += `<div class="panel-prox panel-lista" id="sec-proximos-vencer"><p class="section-title dorado">Próximos a vencer</p>`;
+    html += `<div class="panel-prox panel-lista" id="sec-proximos-vencer"><p class="section-title dorado pg-tit">Próximos a vencer</p>`;
     prox.forEach(({p,r})=>{
       const cli = state.clientes.find(c=>c.id===p.clienteId);
       html += `<div class="row-card fila-inicio" style="cursor:pointer;" onclick="verDetalle('${p.id}')"><div><p class="name">${cli?cli.nombre:"—"}</p><p class="sub">${p.codigo} · vence ${fmtDate(r.proximaFecha)}</p></div>${badge("Por cobrar")}</div>`;
