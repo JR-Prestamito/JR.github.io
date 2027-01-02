@@ -1439,7 +1439,7 @@ function fmtFechaSms(dateStr){
 }
 const PLANTILLA_PENDIENTE_DEFECTO = "Hola {nombre}, le recordamos que su préstamo {codigo} tiene una cuota de {cuota} pendiente de cobro, con fecha {fecha}. Cualquier duda, con gusto le atendemos. ¡Gracias!";
 // ===== Versión de la app y aviso de "versión nueva" =====
-const JR_VERSION = "1.53.11";
+const JR_VERSION = "1.53.12";
 if("serviceWorker" in navigator){
   // El sw.js avisa cuando baja una versión nueva; si no la tocas, se verá la próxima vez que abras la app.
   navigator.serviceWorker.addEventListener("message", function(ev){
@@ -8307,6 +8307,17 @@ function viewReporteHistorialPagos(){
 // ==========================================================================================
 function irEstadisticas(){ state.tab = "inicio"; state.vista = "estadisticas"; render(); window.scrollTo(0, 0); }
 function setEstRango(n){ state._estRango = n; state._estMes = null; render(); }
+function setEstAnio(a){ state._estAnio = a; state._estMes = null; render(); }
+// Botones de año: desde el primer movimiento registrado hasta el año actual.
+function chipsAnioEst(sel){
+  const hoy = Number(hoyISO().slice(0, 4));
+  const anios = todosLosEventosPago().concat(listaDesembolsos()).map(function(e){ return Number(String(e.fecha || "").slice(0, 4)); }).filter(function(a){ return a > 2000 && a <= hoy; });
+  const desde = Math.min.apply(null, anios.concat([hoy]));
+  if(desde === hoy) return "";
+  let h = "";
+  for(let a = hoy; a >= desde; a--) h += '<button class="est-chip' + (a === sel ? ' on' : '') + '" onclick="setEstAnio(' + a + ')">' + a + '</button>';
+  return '<div class="est-filtros">' + h + '</div>';
+}
 // Enero a diciembre del año indicado (12 claves "AAAA-MM"), para la gráfica de 12 meses.
 function mesesDelAnioClaves(anio){
   const out = [];
@@ -8371,24 +8382,27 @@ function datosEstadisticas(rango){
   // siendo los últimos meses hasta hoy.
   const anioCal = (rango === 12 || rango === 0);
   const hoyS = hoyISO(), anioHoy = Number(hoyS.slice(0, 4));
-  const claves = anioCal ? mesesDelAnioClaves(anioHoy) : mesesAtrasClaves(nBarras);
+  // En "12 meses" se puede elegir un año anterior.
+  const anioSel = rango === 12 ? Math.min(Number(state._estAnio) || anioHoy, anioHoy) : anioHoy;
+  const pasado = anioSel < anioHoy, hasta = pasado ? anioSel + "-12-31" : "";
+  const claves = anioCal ? mesesDelAnioClaves(anioSel) : mesesAtrasClaves(nBarras);
   const cobM = {}, preM = {};
   claves.forEach(function(k){ cobM[k] = 0; preM[k] = 0; });
-  const desde = rango === 0 ? "" : (rango === 12 ? anioHoy + "-01-01" : claves[0] + "-01");
-  const desdeAnt = rango === 0 ? "" : (rango === 12 ? (anioHoy - 1) + "-01-01" : mesesAtrasClaves(nBarras * 2)[0] + "-01");
+  const desde = rango === 0 ? "" : (rango === 12 ? anioSel + "-01-01" : claves[0] + "-01");
+  const desdeAnt = rango === 0 ? "" : (rango === 12 ? (anioSel - 1) + "-01-01" : mesesAtrasClaves(nBarras * 2)[0] + "-01");
   // Con el año calendario se compara contra el mismo tramo del año anterior (hasta el mismo día).
-  const hastaAnt = rango === 12 ? (anioHoy - 1) + hoyS.slice(4) : "";
+  const hastaAnt = rango === 12 ? (anioSel - 1) + (pasado ? "-12-31" : hoyS.slice(4)) : "";
   let cobrado = 0, mora = 0, prestado = 0, nPagos = 0, nDesem = 0, cobradoAnt = 0;
   pagos.forEach(function(e){
     const tot = (Number(e.monto) || 0) + (Number(e.mora) || 0), k = (e.fecha || "").slice(0, 7), f = e.fecha || "";
     if(k in cobM) cobM[k] += tot;
-    if(!desde || f >= desde){ cobrado += tot; mora += Number(e.mora) || 0; nPagos++; }
+    if((!desde || f >= desde) && (!hasta || f <= hasta)){ cobrado += tot; mora += Number(e.mora) || 0; nPagos++; }
     else if(desdeAnt && f >= desdeAnt && (!hastaAnt || f <= hastaAnt)) cobradoAnt += tot;
   });
   desem.forEach(function(e){
     const m = Number(e.monto) || 0, k = (e.fecha || "").slice(0, 7), f = e.fecha || "";
     if(k in preM) preM[k] += m;
-    if(!desde || f >= desde){ prestado += m; nDesem++; }
+    if((!desde || f >= desde) && (!hasta || f <= hasta)){ prestado += m; nDesem++; }
   });
   // Foto de hoy de la cartera
   let capitalCalle = 0, saldoActivo = 0, saldoRiesgo = 0, activos = 0, alDia = 0, vencidos = 0, cerrados = 0;
@@ -8428,7 +8442,7 @@ function datosEstadisticas(rango){
   const topTotal = top.reduce(function(s, x){ return s + x.saldo; }, 0);
   const top5 = top.slice(0, 5), top5Suma = top5.reduce(function(s, x){ return s + x.saldo; }, 0);
   const T = composicionTodo(), compM = composicionMensual(claves);
-  return { anio: anioHoy, hoyMes: hoyS.slice(0, 7), claves: claves, compM: compM, estimado: compM.__estimado === true, cobM: cobM, preM: preM, cobrado: cobrado, mora: mora, prestado: prestado, nPagos: nPagos, nDesem: nDesem,
+  return { anio: anioSel, pasado: pasado, hoyMes: pasado ? anioSel + "-12" : hoyS.slice(0, 7), claves: claves, compM: compM, estimado: compM.__estimado === true, cobM: cobM, preM: preM, cobrado: cobrado, mora: mora, prestado: prestado, nPagos: nPagos, nDesem: nDesem,
     cobradoAnt: cobradoAnt, capitalCalle: capitalCalle, saldoActivo: saldoActivo, saldoRiesgo: saldoRiesgo,
     activos: activos, alDia: alDia, vencidos: vencidos, cerrados: cerrados, aging: aging,
     porCobrar7: porCobrar7, nPorCobrar7: nPorCobrar7, top: top, nClientesSaldo: top.length,
@@ -8514,7 +8528,7 @@ function viewEstadisticas(){
   let delta = "";
   if(rango !== 0 && d.cobradoAnt > 0){
     const pct = Math.round((d.cobrado - d.cobradoAnt) / d.cobradoAnt * 100);
-    delta = '<span class="est-delta ' + (pct >= 0 ? "sube" : "baja") + '">' + (pct >= 0 ? "▲ " : "▼ ") + Math.abs(pct) + '% vs. ' + (rango === 12 ? 'mismo período de ' + (d.anio - 1) : 'período anterior') + '</span>';
+    delta = '<span class="est-delta ' + (pct >= 0 ? "sube" : "baja") + '">' + (pct >= 0 ? "▲ " : "▼ ") + Math.abs(pct) + '% vs. ' + (rango === 12 ? (d.pasado ? '' : 'mismo período de ') + (d.anio - 1) : 'período anterior') + '</span>';
   }
   const flujo = d.cobrado - d.prestado;
   const hayMora = d.claves.some(function(k){ return d.compM[k].mora > 0.005; });
@@ -8549,6 +8563,7 @@ function viewEstadisticas(){
   const iconoCalle = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>';
   return `<div class="est">
     <div class="est-filtros">${chip(3, "3 meses")}${chip(6, "6 meses")}${chip(12, "12 meses")}${chip(0, "Todo")}</div>
+    ${rango === 12 ? chipsAnioEst(d.anio) : ""}
     ${!hayDatos ? '<div class="est-card"><p class="hint" style="margin:0;">Todavía no hay préstamos. Cuando registres préstamos y pagos, aquí verás tus números.</p></div>' : ''}
     <div class="est-hero">
       <p class="est-h-l">Cobrado · ${rango === 0 ? "todo el historial" : rotulo}</p>
